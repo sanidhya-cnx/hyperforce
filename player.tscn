@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://player.gd" id="1"]
+
+[ext_resource type="PackedScene" path="res://assets/characters/chiro/Chiro_low_poly.glb" id="2"]
+[ext_resource type="Script" path="res://assets/characters/chiro/chiro_motion.gd" id="3"]
+
+[sub_resource type="CapsuleShape3D" id="Shape"]
+radius = 0.5
+height = 2.0
+
+[node name="Player" type="CharacterBody3D"]
+script = ExtResource("1")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape")
+
+[node name="Chiro" type="Node3D" parent="."]
+position = Vector3(0, -1, 0)
+rotation_degrees = Vector3(0, 180, 0)
+scale = Vector3(0.79, 0.79, 0.79)
+script = ExtResource("3")
+
+[node name="Model" parent="Chiro" instance=ExtResource("2")]

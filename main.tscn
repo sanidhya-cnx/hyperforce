@@ -1,0 +1,64 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://player.tscn" id="1"]
+
+[sub_resource type="Environment" id="Sky"]
+background_mode = 1
+background_color = Color(0.63, 0.78, 0.86, 1)
+ambient_light_source = 3
+ambient_light_color = Color(0.86, 0.93, 1, 1)
+ambient_light_energy = 0.55
+
+[sub_resource type="Shader" id="Tiles"]
+code = "shader_type spatial;
+void fragment() {
+	vec2 tile = floor(UV * 20.0);
+	float shade = mod(tile.x + tile.y, 2.0);
+	ALBEDO = vec3(0.12, 0.38, 0.32) + shade * 0.035;
+}"
+
+[sub_resource type="ShaderMaterial" id="Ground"]
+shader = SubResource("Tiles")
+
+[sub_resource type="BoxMesh" id="FloorMesh"]
+material = SubResource("Ground")
+size = Vector3(40, 1, 40)
+
+[sub_resource type="BoxShape3D" id="FloorShape"]
+size = Vector3(40, 1, 40)
+
+[node name="Main" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Sky")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-55, -35, 0)
+shadow_enabled = true
+
+[node name="Ground" type="StaticBody3D" parent="."]
+position = Vector3(0, -0.5, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Ground"]
+mesh = SubResource("FloorMesh")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground"]
+shape = SubResource("FloorShape")
+
+[node name="Player" parent="." instance=ExtResource("1")]
+position = Vector3(0, 2, 0)
+rotation_degrees = Vector3(0, -135, 0)
+
+[node name="Follow" type="RemoteTransform3D" parent="Player"]
+remote_path = NodePath("../../CameraRig")
+update_rotation = false
+update_scale = false
+
+[node name="CameraRig" type="Node3D" parent="."]
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+position = Vector3(12, 12, 12)
+rotation_degrees = Vector3(-35.26439, 45, 0)
+projection = 1
+size = 12.0
+current = true
