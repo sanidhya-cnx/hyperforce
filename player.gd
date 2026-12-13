@@ -67,7 +67,16 @@ func _physics_process(delta: float) -> void:
 		velocity.y = jump_speed
 	elif not is_on_floor():
 		velocity += get_gravity() * delta
-	if not direction.is_zero_approx():
+	var aim: HealthComponent
+	if $Melee.auto_target and $Melee.impact_in > 0.0:
+		aim = $Melee.nearest(false)
+	if aim:
+		var toward := (aim.global_position - global_position).slide(Vector3.UP)
+		if not toward.is_zero_approx():
+			var heading := atan2(-toward.x, -toward.z)
+			# Close the remaining angle over the remaining windup, even for a 180° turn.
+			rotation.y = lerp_angle(rotation.y, heading, minf(1.0, delta / $Melee.impact_in))
+	elif not direction.is_zero_approx():
 		var heading := atan2(-direction.x, -direction.z)
 		rotation.y = rotate_toward(rotation.y, heading, turn_speed * delta)
 	move_and_slide()
