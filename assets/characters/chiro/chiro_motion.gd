@@ -17,6 +17,8 @@ var pelvis: Node3D
 @onready var clips: AnimationPlayer = $AnimationPlayer
 var phase := 0.0
 var breath := 0.0
+var airtime := 0.0
+var landing := 0.0
 var motion := 0.0
 var run := 0.0
 
@@ -81,6 +83,8 @@ func reset_motion() -> void:
 	punch = 0.0
 	guard = 0.0
 	coil = 0.0
+	airtime = 0.0
+	landing = 0.0
 	motion = 0.0
 	run = 0.0
 	phase = 0.0
@@ -91,6 +95,13 @@ func _physics_process(delta: float) -> void:
 	if clips.is_playing():
 		clips.advance(delta)
 	combo_timeout -= delta
+	if player.is_on_floor():
+		if airtime > 0.1:
+			landing = 1.0
+		airtime = 0.0
+	else:
+		airtime += delta
+	landing = move_toward(landing, 0.0, 4.5 * delta)
 	var travel := player.get_position_delta().slide(Vector3.UP).length() if player.is_on_floor() else 0.0
 	var speed := travel / delta
 	motion = lerpf(motion, smoothstep(0.0, 1.8, speed), 1.0 - exp(-22.0 * delta))
@@ -113,7 +124,7 @@ func _pose() -> void:
 	var flight := smoothstep(contact, 0.25, step_time)
 	# Lower the hips enough for a planted foot to reach without scaling bones.
 	var sink := 0.78 - sqrt(0.78 * 0.78 - arc * arc)
-	model.position.y = -motion * (sink + 0.022) * (1.0 - flight) - 0.085 * coil
+	model.position.y = -motion * (sink + 0.022) * (1.0 - flight) - 0.085 * coil - 0.13 * sin(PI * landing)
 	pelvis.rotation.y = -0.12 * swing + 0.52 * twist
 	chest.position.y = 1.0 + 0.015 * sin(breath) * (1.0 - motion)
 	chest.rotation = Vector3(0.19 * run + (0.24 + 0.13 * power) * punch - 0.1 * coil,
@@ -123,6 +134,12 @@ func _pose() -> void:
 		var t := wrapf(phase + (0.5 if limb.side < 0 else 0.0), -contact, 1.0 - contact)
 		_leg(limb, t, contact)
 		_arm(limb, -swing * limb.side, limb.side == side)
+		if airtime > 0:
+			var tuck := smoothstep(0, 0.16, airtime) * smoothstep(-6.0, -1.0, player.velocity.y)
+			limb.hip.rotation.x -= (0.64 + 0.4 * limb.side) * tuck
+			limb.knee.rotation.x += 1.16 * tuck
+			limb.ankle.rotation.x -= 0.24 * tuck
+			limb.shoulder.rotate_z(0.48 * limb.side * tuck * (1.0 - guard))
 
 func _leg(limb: Limb, t: float, contact: float) -> void:
 	# During stance the ankle travels backward by the distance the body moved.

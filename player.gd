@@ -1,5 +1,6 @@
 extends CharacterBody3D
 
+@export_range(2.0, 10.0) var jump_speed := 5.6
 @export var speed := 5.0
 @export var acceleration := 90.0
 @export var turn_speed := 12.0
@@ -62,7 +63,9 @@ func _physics_process(delta: float) -> void:
 		horizontal = Vector2(direction.x, direction.z).normalized() * pace
 	velocity.x = horizontal.x
 	velocity.z = horizontal.y
-	if not is_on_floor():
+	if is_on_floor() and Input.is_action_just_pressed(&"jump"):
+		velocity.y = jump_speed
+	elif not is_on_floor():
 		velocity += get_gravity() * delta
 	if not direction.is_zero_approx():
 		var heading := atan2(-direction.x, -direction.z)

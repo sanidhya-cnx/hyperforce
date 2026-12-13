@@ -26,6 +26,11 @@ common/auto_focus_strategy=1
 
 [input]
 
+jump={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":32)]
+}
+
 melee_attack={
 "deadzone": 0.5,
 "events": [Object(InputEventMouseButton,"button_index":1)]
