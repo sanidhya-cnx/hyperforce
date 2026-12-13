@@ -47,3 +47,7 @@ func _strike() -> void:
 	if closest:
 		closest.take_damage(damage)
 		hit.emit(closest, damage)
+
+func cancel() -> void:
+	impact_in = 0.0
+	remaining = 0.0

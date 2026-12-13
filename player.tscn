@@ -7,6 +7,21 @@
 
 [ext_resource type="Script" path="res://combat/melee.gd" id="4"]
 
+[ext_resource type="Script" path="res://combat/health.gd" id="5"]
+
+[sub_resource type="StyleBoxFlat" id="Panel"]
+bg_color = Color(0.045, 0.07, 0.12, 0.92)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+
+[sub_resource type="StyleBoxFlat" id="Track"]
+bg_color = Color(0.18, 0.23, 0.29, 1)
+
+[sub_resource type="StyleBoxFlat" id="Fill"]
+bg_color = Color(0.23, 0.94, 0.66, 1)
+
 [sub_resource type="CapsuleShape3D" id="Shape"]
 radius = 0.5
 height = 2.0
@@ -27,5 +42,37 @@ script = ExtResource("3")
 
 [node name="Melee" type="Node3D" parent="."]
 script = ExtResource("4")
+
+[node name="Health" type="Node3D" parent="." groups=["player_targets"]]
+script = ExtResource("5")
+team = 0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+layer = 3
+
+[node name="Panel" type="Panel" parent="HUD"]
+offset_left = 18.0
+offset_top = 18.0
+offset_right = 222.0
+offset_bottom = 79.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="Label" type="Label" parent="HUD"]
+offset_left = 32.0
+offset_top = 25.0
+offset_right = 208.0
+offset_bottom = 49.0
+mouse_filter = 2
+
+[node name="Bar" type="ProgressBar" parent="HUD"]
+offset_left = 32.0
+offset_top = 54.0
+offset_right = 208.0
+offset_bottom = 65.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("Track")
+theme_override_styles/fill = SubResource("Fill")
+show_percentage = false
 
 [connection signal="attack_started" from="Melee" to="Chiro" method="play_attack"]

@@ -1,0 +1,106 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemies/enemy.gd" id="1"]
+[ext_resource type="Script" path="res://combat/melee.gd" id="2"]
+[ext_resource type="Script" path="res://combat/health.gd" id="3"]
+
+
+[sub_resource type="CapsuleShape3D" id="Shape"]
+radius = 0.43
+height = 2.0
+
+[sub_resource type="StandardMaterial3D" id="Shell"]
+albedo_color = Color(0.72, 0.13, 0.26, 1)
+
+[sub_resource type="StandardMaterial3D" id="Dark"]
+albedo_color = Color(0.14, 0.11, 0.23, 1)
+
+[sub_resource type="StandardMaterial3D" id="Light"]
+shading_mode = 0
+albedo_color = Color(1, 0.78, 0.18, 1)
+
+[sub_resource type="CapsuleMesh" id="Core"]
+material = SubResource("Dark")
+radius = 0.37
+height = 1.56
+
+[sub_resource type="SphereMesh" id="Helmet"]
+material = SubResource("Shell")
+radius = 0.48
+height = 0.86
+
+[sub_resource type="BoxMesh" id="Visor"]
+material = SubResource("Light")
+size = Vector3(0.52, 0.1, 0.14)
+
+[sub_resource type="SphereMesh" id="Hand"]
+material = SubResource("Shell")
+radius = 0.22
+height = 0.44
+
+[sub_resource type="StyleBoxFlat" id="Track"]
+bg_color = Color(0.08, 0.065, 0.12, 1)
+content_margin_left = 2.0
+content_margin_top = 2.0
+content_margin_bottom = 2.0
+content_margin_right = 2.0
+
+[sub_resource type="StyleBoxFlat" id="Fill"]
+bg_color = Color(0.98, 0.24, 0.22, 1)
+
+[node name="Enemy" type="CharacterBody3D"]
+script = ExtResource("1")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape")
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="."]
+path_height_offset = -1.0
+path_desired_distance = 0.2
+target_desired_distance = 0.22
+avoidance_enabled = true
+radius = 0.46
+time_horizon_agents = 0.6
+
+[node name="Health" type="Node3D" parent="."]
+script = ExtResource("3")
+
+[node name="Melee" type="Node3D" parent="."]
+script = ExtResource("2")
+team = 1
+damage = 10
+reach = 1.45
+cooldown = 1.15
+windup = 0.32
+
+[node name="Model" type="Node3D" parent="."]
+
+[node name="Torso" type="MeshInstance3D" parent="Model"]
+position = Vector3(0, -0.21, 0)
+mesh = SubResource("Core")
+
+[node name="Head" type="MeshInstance3D" parent="Model"]
+position = Vector3(0, 0.55, 0)
+mesh = SubResource("Helmet")
+
+[node name="Visor" type="MeshInstance3D" parent="Model"]
+position = Vector3(0, 0.56, -0.41)
+mesh = SubResource("Visor")
+
+[node name="Fist" type="MeshInstance3D" parent="Model"]
+position = Vector3(0.43, 0, -0.15)
+mesh = SubResource("Hand")
+
+[node name="OtherHand" type="MeshInstance3D" parent="Model"]
+position = Vector3(-0.43, 0, -0.15)
+mesh = SubResource("Hand")
+
+[node name="Display" type="CanvasLayer" parent="."]
+
+[node name="Bar" type="ProgressBar" parent="Display"]
+offset_right = 78.0
+offset_bottom = 11.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("Track")
+theme_override_styles/fill = SubResource("Fill")
+show_percentage = false

@@ -18,3 +18,7 @@ func take_damage(amount: int) -> void:
 	changed.emit(hp, max_hp)
 	if hp == 0:
 		died.emit()
+
+func restore() -> void:
+	hp = max_hp
+	changed.emit(hp, max_hp)

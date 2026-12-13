@@ -3,7 +3,38 @@ extends CharacterBody3D
 @export var speed := 5.0
 @export var turn_speed := 12.0
 
+@export var respawn_delay := 2.0
+@onready var spawn := global_transform
+@onready var health: HealthComponent = $Health
+
+func _ready() -> void:
+	health.died.connect(_die)
+	health.changed.connect(_update_hud)
+	_update_hud(health.hp, health.max_hp)
+
+func _update_hud(hp: int, maximum: int) -> void:
+	$HUD/Bar.max_value = maximum
+	$HUD/Bar.value = hp
+	$HUD/Label.text = "CHIRO   %d / %d" % [hp, maximum] if hp else "Respawning…"
+
+func _die() -> void:
+	velocity = Vector3.ZERO
+	$Melee.cancel()
+	$Chiro.hide()
+	$CollisionShape3D.set_deferred("disabled", true)
+	await get_tree().create_timer(respawn_delay).timeout
+	global_transform = spawn
+	reset_physics_interpolation()
+	$CollisionShape3D.set_deferred("disabled", false)
+	$Chiro.show()
+	health.restore()
+
 func _physics_process(delta: float) -> void:
+	if health.hp == 0:
+		return
+	if global_position.y < -8.0:
+		health.take_damage(health.hp)
+		return
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var camera_basis := get_viewport().get_camera_3d().global_basis
 	var right := camera_basis.x
@@ -21,5 +52,5 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"melee_attack"):
+	if health.hp > 0 and event.is_action_pressed(&"melee_attack"):
 		$Melee.try_attack()
