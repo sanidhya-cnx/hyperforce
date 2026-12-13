@@ -7,3 +7,5 @@
 - 3. Jump complete. Tested Space input, airborne pose, gravity, landing recovery and rejection of held or mid-air repeat jumps.
 
 - 4. Arena complete. Checked all navigation faces for connectivity, enemy wall detour, respawn clearance, crate and boundary collisions and landing on a platform.
+
+- 5. Waves complete. Tested six transitions covering 3–6 enemies, delay, spacing, navigation validity and repeated death events. Dummy excluded.
