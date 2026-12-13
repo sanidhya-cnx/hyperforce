@@ -1,6 +1,6 @@
 extends CharacterBody3D
 
-@export_range(2.0, 10.0) var jump_speed := 5.6
+@export_range(2.0, 10.0) var jump_speed := 6.4
 @export var speed := 5.0
 @export var acceleration := 90.0
 @export var turn_speed := 12.0

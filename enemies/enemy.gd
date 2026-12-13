@@ -19,6 +19,7 @@ var target: HealthComponent
 var waypoint := 0
 var repath := 0.0
 var returning := false
+var respawning_player: PhysicsBody3D
 @export_range(0.05, 1.0) var stun_duration := 0.23
 var stun_left := 0.0
 var punch_tween: Tween
@@ -39,6 +40,10 @@ func _sense() -> void:
 		return
 	if is_instance_valid(target):
 		if target.hp == 0:
+			# A homeward route can cross the spawn point during respawn.
+			respawning_player = target.get_parent() as PhysicsBody3D
+			if respawning_player:
+				add_collision_exception_with(respawning_player)
 			target = null
 			returning = true
 			_enter(State.PATROL)
@@ -90,6 +95,8 @@ func _physics_process(delta: float) -> void:
 			if returning:
 				desired = _navigate(home, chase_speed)
 				if global_position.distance_to(home) < 0.28 or agent.is_navigation_finished():
+					if is_instance_valid(respawning_player):
+						remove_collision_exception_with(respawning_player)
 					returning = false
 					_enter(State.IDLE)
 			elif patrol_offsets.is_empty():
@@ -117,6 +124,8 @@ func _navigate(goal: Vector3, speed: float) -> Vector3:
 		agent.target_position = goal
 		repath = 0.2
 	var offset := agent.get_next_path_position() - global_position
+	if agent.is_navigation_finished():
+		return Vector3.ZERO
 	return offset.slide(Vector3.UP).normalized() * speed
 
 func _face(direction: Vector3, delta: float) -> void:
