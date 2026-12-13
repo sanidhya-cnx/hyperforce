@@ -8,7 +8,12 @@ var chest: Node3D
 var head: Node3D
 var limbs: Array[Limb] = []
 var punch := 0.0
-var attack_tween: Tween
+var coil := 0.0
+var guard := 0.0
+var combo := -1
+var combo_timeout := 0.0
+var pelvis: Node3D
+@onready var clips: AnimationPlayer = $AnimationPlayer
 var phase := 0.0
 var breath := 0.0
 var motion := 0.0
@@ -31,6 +36,7 @@ func _joint(parent: Node3D, pivot: Vector3, pieces: Array) -> Node3D:
 	return joint
 
 func _ready() -> void:
+	pelvis = _joint(model, Vector3(0, 0.94, 0), [model.get_node("hips")])
 	var face := []
 	for piece in model.get_children():
 		if str(piece.name) in ["head", "mouth", "smile"] or \
@@ -58,46 +64,103 @@ func _ready() -> void:
 		limbs.append(limb)
 	_pose()
 
-func _process(delta: float) -> void:
-	var speed := player.get_real_velocity().slide(Vector3.UP).length() if player.is_on_floor() else 0.0
-	var blend := 1.0 - exp(-14.0 * delta)
-	motion = lerpf(motion, smoothstep(0.0, 1.8, speed), blend)
-	run = lerpf(run, smoothstep(2.1, 4.9, speed), blend)
-	breath = fmod(breath + delta * 2.6, TAU)
-	phase = fmod(phase + delta * TAU * lerpf(1.4, 2.05, run) * motion, TAU)
-	_pose()
-
-func _pose() -> void:
-	var swing := sin(phase) * motion
-	# Lower the hips as the supporting leg swings away from vertical.
-	var arc := swing * lerpf(0.42, 0.79, run)
-	var reach_loss := 0.78 * (1.0 - cos(arc))
-	model.position.y = -reach_loss + 0.13 * run * pow(absf(swing), 4.0)
-	chest.position.y = 1.0 + 0.016 * sin(breath) * (1.0 - motion)
-	chest.rotation = Vector3(0.14 * run, 0.13 * swing, 0)
-	head.rotation = Vector3(-0.09 * run + 0.022 * sin(breath), -0.09 * swing, 0)
-	for limb in limbs:
-		var stride := swing * limb.side
-		var lift := maxf(0.0, cos(phase) * limb.side) * motion
-		var bend := lift * lerpf(0.62, 1.25, run)
-		var thigh := -arc * limb.side - bend * 0.48
-		limb.hip.rotation.x = thigh
-		limb.knee.rotation.x = bend
-		limb.ankle.rotation.x = -thigh - bend + lift * 0.08
-		# Rotate the horizontal arm down, then swing opposite the leg.
-		var drop := -limb.side * (1.31 - 0.04 * sin(breath))
-		limb.shoulder.basis = Basis(Vector3.RIGHT, stride * (0.46 + run * 0.38) + 0.27 * run) * Basis(Vector3.BACK, drop)
-		limb.elbow.rotation.y = -limb.side * (0.18 + motion * 0.18 + run * 0.76)
-
-		if limb.side == -1:
-			var extended := Basis(Vector3.UP, PI * 0.5)
-			limb.shoulder.basis = limb.shoulder.basis.slerp(extended, punch)
-			limb.elbow.rotation.y *= 1.0 - punch
-	chest.rotation.x += punch * 0.28
+# AnimationPlayer is advanced manually on the same ticks as MeleeComponent.
+const CONTACT := 0.14
+const STRIKES := [&"right", &"left", &"finish"]
 
 func play_attack(windup: float) -> void:
-	if attack_tween:
-		attack_tween.kill()
-	attack_tween = create_tween()
-	attack_tween.tween_property(self, "punch", 1.0, windup).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	attack_tween.tween_property(self, "punch", 0.0, 0.24).set_trans(Tween.TRANS_SINE)
+	combo = (combo + 1) % 3 if combo_timeout > 0.0 else 0
+	combo_timeout = 1.25
+	clips.play(STRIKES[combo], 0.0, CONTACT / windup)
+	clips.advance(0.0)
+
+func reset_motion() -> void:
+	clips.stop()
+	combo_timeout = 0.0
+	punch = 0.0
+	guard = 0.0
+	coil = 0.0
+	motion = 0.0
+	run = 0.0
+	phase = 0.0
+
+func _physics_process(delta: float) -> void:
+	if not visible:
+		return
+	if clips.is_playing():
+		clips.advance(delta)
+	combo_timeout -= delta
+	var travel := player.get_position_delta().slide(Vector3.UP).length() if player.is_on_floor() else 0.0
+	var speed := travel / delta
+	motion = lerpf(motion, smoothstep(0.0, 1.8, speed), 1.0 - exp(-22.0 * delta))
+	run = lerpf(run, smoothstep(2.0, 5.0, speed), 1.0 - exp(-15.0 * delta))
+	breath = fmod(breath + delta * 2.6, TAU)
+	phase = fmod(phase + travel / (scale.x * _cycle_length()), 1.0)
+	_pose()
+
+func _cycle_length() -> float:
+	return lerpf(1.78, 2.95, run)
+
+func _pose() -> void:
+	var swing := sin(phase * TAU) * motion
+	var side := 1.0 if combo == 1 else -1.0
+	var power := 1.0 if combo == 2 else 0.0
+	var twist := side * (0.46 * coil - (0.48 + power * 0.24) * punch)
+	var contact := lerpf(0.225, 0.133, run)
+	var step_time := absf(wrapf(phase + 0.25, 0.0, 0.5) - 0.25)
+	var arc := minf(step_time, contact) * _cycle_length()
+	var flight := smoothstep(contact, 0.25, step_time)
+	# Lower the hips enough for a planted foot to reach without scaling bones.
+	var sink := 0.78 - sqrt(0.78 * 0.78 - arc * arc)
+	model.position.y = -motion * (sink + 0.022) * (1.0 - flight) - 0.085 * coil
+	pelvis.rotation.y = -0.12 * swing + 0.52 * twist
+	chest.position.y = 1.0 + 0.015 * sin(breath) * (1.0 - motion)
+	chest.rotation = Vector3(0.19 * run + (0.24 + 0.13 * power) * punch - 0.1 * coil,
+		0.19 * swing * (1.0 - guard) + twist, 0.044 * swing + side * 0.1 * coil)
+	head.rotation = Vector3(-0.65 * chest.rotation.x + 0.022 * sin(breath), -0.72 * chest.rotation.y, 0)
+	for limb in limbs:
+		var t := wrapf(phase + (0.5 if limb.side < 0 else 0.0), -contact, 1.0 - contact)
+		_leg(limb, t, contact)
+		_arm(limb, -swing * limb.side, limb.side == side)
+
+func _leg(limb: Limb, t: float, contact: float) -> void:
+	# During stance the ankle travels backward by the distance the body moved.
+	var z := -t * _cycle_length()
+	var lift := 0.0
+	if t > contact:
+		var u := (t - contact) / (1.0 - 2.0 * contact)
+		z += smoothstep(0.0, 1.0, u) * _cycle_length()
+		lift = sin(PI * u) * lerpf(0.16, 0.36, run)
+		# Keep the toe clear during the airborne part of a running stride.
+		lift = maxf(lift, 0.78 - sqrt(maxf(0.0, 0.78 ** 2 - z * z)) + model.position.y)
+	z *= motion
+	lift *= motion
+	var down := 0.78 + model.position.y - lift
+	# Two-link inverse kinematics in the model's YZ plane.
+	var bend := acos(clampf((down * down + z * z - 0.38 ** 2 - 0.4 ** 2) / (2.0 * 0.38 * 0.4), -1.0, 1.0))
+	var thigh := -atan2(z, down) - atan2(0.4 * sin(bend), 0.38 + 0.4 * cos(bend))
+	limb.hip.rotation.x = thigh
+	limb.knee.rotation.x = bend
+	limb.ankle.rotation.x = -thigh - bend + lift * 0.6
+
+func _arm(limb: Limb, stride: float, striking: bool) -> void:
+	var drop := -limb.side * (1.3 - 0.025 * sin(breath))
+	var swing := stride * (0.48 + 0.28 * run) + run * 0.34
+	var bend := 0.18 + motion * 0.28 + run * (0.78 - 0.19 * stride)
+	var shoulder := Basis(Vector3.RIGHT, swing) * Basis(Vector3.BACK, drop)
+	var ready_angle := 0.54 * coil if striking else -0.36
+	var ready_arm := Basis(Vector3.RIGHT, ready_angle) * Basis(Vector3.BACK, -limb.side * 1.25)
+	shoulder = shoulder.slerp(ready_arm, guard)
+	bend = lerpf(bend, 1.43, guard)
+	if striking:
+		# Counter the torso twist so the extended glove still travels forward.
+		var extended := chest.basis.inverse() * Basis(Vector3.UP, -limb.side * 1.78)
+		shoulder = shoulder.slerp(extended, punch)
+		bend = lerpf(bend, 0.12, punch)
+	limb.shoulder.basis = shoulder
+	limb.elbow.rotation.y = -limb.side * bend
+
+func sample_contact() -> void:
+	# Land exactly on the key even when windup falls between physics ticks.
+	clips.seek(CONTACT, true)
+	_pose()

@@ -2,6 +2,7 @@ class_name MeleeComponent
 extends Node3D
 
 signal attack_started(windup: float)
+signal impact_reached
 signal hit(target: HealthComponent, damage: int)
 
 @export var team := 0
@@ -29,6 +30,7 @@ func _physics_process(delta: float) -> void:
 		return
 	impact_in -= delta
 	if impact_in <= 0.0:
+		impact_reached.emit()
 		_strike()
 
 func _strike() -> void:

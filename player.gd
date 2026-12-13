@@ -1,6 +1,7 @@
 extends CharacterBody3D
 
 @export var speed := 5.0
+@export var acceleration := 90.0
 @export var turn_speed := 12.0
 
 @export var respawn_delay := 2.0
@@ -20,6 +21,7 @@ func _update_hud(hp: int, maximum: int) -> void:
 func _die() -> void:
 	velocity = Vector3.ZERO
 	$Melee.cancel()
+	$Chiro.reset_motion()
 	$Chiro.hide()
 	$CollisionShape3D.set_deferred("disabled", true)
 	await get_tree().create_timer(respawn_delay).timeout
@@ -42,8 +44,14 @@ func _physics_process(delta: float) -> void:
 	var direction := right * input.x + down * input.y
 
 	var move_speed := speed * 0.4 if Input.is_key_pressed(KEY_SHIFT) else speed
-	velocity.x = direction.x * move_speed
-	velocity.z = direction.z * move_speed
+	var horizontal := Vector2(velocity.x, velocity.z)
+	if input.is_zero_approx():
+		horizontal = horizontal.move_toward(Vector2.ZERO, acceleration * delta)
+	else:
+		var pace := move_toward(horizontal.length(), input.length() * move_speed, acceleration * delta)
+		horizontal = Vector2(direction.x, direction.z).normalized() * pace
+	velocity.x = horizontal.x
+	velocity.z = horizontal.y
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 	if not direction.is_zero_approx():

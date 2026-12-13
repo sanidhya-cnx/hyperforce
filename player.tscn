@@ -9,6 +9,9 @@
 
 [ext_resource type="Script" path="res://combat/health.gd" id="5"]
 
+[ext_resource type="AnimationLibrary" path="res://assets/characters/chiro/strikes.tres" id="6"]
+[ext_resource type="Script" path="res://combat/hit_feedback.gd" id="7"]
+
 [sub_resource type="StyleBoxFlat" id="Panel"]
 bg_color = Color(0.045, 0.07, 0.12, 0.92)
 corner_radius_top_left = 8
@@ -39,6 +42,13 @@ scale = Vector3(0.79, 0.79, 0.79)
 script = ExtResource("3")
 
 [node name="Model" parent="Chiro" instance=ExtResource("2")]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Chiro"]
+callback_mode_process = 2
+libraries = {&"": ExtResource("6")}
+
+[node name="HitFeedback" type="Node3D" parent="."]
+script = ExtResource("7")
 
 [node name="Melee" type="Node3D" parent="."]
 script = ExtResource("4")
@@ -76,3 +86,5 @@ theme_override_styles/fill = SubResource("Fill")
 show_percentage = false
 
 [connection signal="attack_started" from="Melee" to="Chiro" method="play_attack"]
+[connection signal="hit" from="Melee" to="HitFeedback" method="on_hit"]
+[connection signal="impact_reached" from="Melee" to="Chiro" method="sample_contact"]
