@@ -33,15 +33,22 @@ func test() -> void:
 	await frames(40)
 	assert(health.hp == 100)
 	player.rotation.y = -PI / 2
-	for expected in [80, 60, 40, 20, 0]:
+	# Rapid clicks fill two follow-up slots, additional clicks are discarded.
+	for i in 4:
 		click()
-		await frames(11)
-		if expected > 0:
-			assert(health.hp == expected and dummy.bar.value == expected)
-			assert(dummy.body.rotation.x != 0 and player.get_node("Chiro").punch > 0)
-			click()
-			await frames(30)
-			assert(health.hp == expected and dummy.body.rotation.x == 0)
+		await frames(2)
+	assert(health.hp == 100)
+	for expected in [80, 60, 40]:
+		await frames(5)
+		assert(health.hp == expected and dummy.bar.value == expected)
+		assert(dummy.body.rotation.x != 0 and player.get_node("Chiro").punch > 0)
+		await frames(14)
+	await frames(65)
+	assert(health.hp == 40 and dummy.body.rotation.x == 0)
+	click()
+	assert(player.get_node("Chiro").combo == 0)
+	click()
+	await frames(40)
 	assert(not is_instance_valid(dummy))
 	print("Combat PASS")
 	quit()

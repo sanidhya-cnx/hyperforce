@@ -4,6 +4,9 @@ extends CharacterBody3D
 @export var acceleration := 90.0
 @export var turn_speed := 12.0
 
+@export_range(0.1, 1.0) var buffer_seconds := 0.7
+var buffered_clicks: Array[float] = []
+
 @export var respawn_delay := 2.0
 @onready var spawn := global_transform
 @onready var health: HealthComponent = $Health
@@ -20,6 +23,7 @@ func _update_hud(hp: int, maximum: int) -> void:
 
 func _die() -> void:
 	velocity = Vector3.ZERO
+	buffered_clicks.clear()
 	$Melee.cancel()
 	$Chiro.reset_motion()
 	$Chiro.hide()
@@ -37,6 +41,12 @@ func _physics_process(delta: float) -> void:
 	if global_position.y < -8.0:
 		health.take_damage(health.hp)
 		return
+	for i in range(buffered_clicks.size() - 1, -1, -1):
+		buffered_clicks[i] -= delta
+		if buffered_clicks[i] <= 0:
+			buffered_clicks.remove_at(i)
+	if not buffered_clicks.is_empty() and $Melee.try_attack():
+		buffered_clicks.pop_front()
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var camera_basis := get_viewport().get_camera_3d().global_basis
 	var right := camera_basis.x
@@ -61,4 +71,5 @@ func _physics_process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if health.hp > 0 and event.is_action_pressed(&"melee_attack"):
-		$Melee.try_attack()
+		if buffered_clicks.size() < 2 and not $Melee.try_attack():
+			buffered_clicks.append(buffer_seconds)

@@ -52,6 +52,7 @@ script = ExtResource("7")
 
 [node name="Melee" type="Node3D" parent="."]
 script = ExtResource("4")
+cooldown = 0.30
 
 [node name="Health" type="Node3D" parent="." groups=["player_targets"]]
 script = ExtResource("5")

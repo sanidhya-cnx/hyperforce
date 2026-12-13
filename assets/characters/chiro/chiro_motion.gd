@@ -11,6 +11,7 @@ var punch := 0.0
 var coil := 0.0
 var guard := 0.0
 var combo := -1
+@export_range(0.3, 3.0) var combo_reset := 0.95
 var combo_timeout := 0.0
 var pelvis: Node3D
 @onready var clips: AnimationPlayer = $AnimationPlayer
@@ -70,8 +71,8 @@ const STRIKES := [&"right", &"left", &"finish"]
 
 func play_attack(windup: float) -> void:
 	combo = (combo + 1) % 3 if combo_timeout > 0.0 else 0
-	combo_timeout = 1.25
-	clips.play(STRIKES[combo], 0.0, CONTACT / windup)
+	combo_timeout = combo_reset
+	clips.play(STRIKES[combo], 0.045, CONTACT / windup)
 	clips.advance(0.0)
 
 func reset_motion() -> void:
