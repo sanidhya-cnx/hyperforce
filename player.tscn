@@ -5,6 +5,8 @@
 [ext_resource type="PackedScene" path="res://assets/characters/chiro/Chiro_low_poly.glb" id="2"]
 [ext_resource type="Script" path="res://assets/characters/chiro/chiro_motion.gd" id="3"]
 
+[ext_resource type="Script" path="res://combat/melee.gd" id="4"]
+
 [sub_resource type="CapsuleShape3D" id="Shape"]
 radius = 0.5
 height = 2.0
@@ -22,3 +24,8 @@ scale = Vector3(0.79, 0.79, 0.79)
 script = ExtResource("3")
 
 [node name="Model" parent="Chiro" instance=ExtResource("2")]
+
+[node name="Melee" type="Node3D" parent="."]
+script = ExtResource("4")
+
+[connection signal="attack_started" from="Melee" to="Chiro" method="play_attack"]

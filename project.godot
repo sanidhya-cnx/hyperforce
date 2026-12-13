@@ -26,6 +26,11 @@ common/auto_focus_strategy=1
 
 [input]
 
+melee_attack={
+"deadzone": 0.5,
+"events": [Object(InputEventMouseButton,"button_index":1)]
+}
+
 move_left={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,

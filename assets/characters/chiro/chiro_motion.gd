@@ -7,6 +7,8 @@ extends Node3D
 var chest: Node3D
 var head: Node3D
 var limbs: Array[Limb] = []
+var punch := 0.0
+var attack_tween: Tween
 var phase := 0.0
 var breath := 0.0
 var motion := 0.0
@@ -86,3 +88,16 @@ func _pose() -> void:
 		var drop := -limb.side * (1.31 - 0.04 * sin(breath))
 		limb.shoulder.basis = Basis(Vector3.RIGHT, stride * (0.46 + run * 0.38) + 0.27 * run) * Basis(Vector3.BACK, drop)
 		limb.elbow.rotation.y = -limb.side * (0.18 + motion * 0.18 + run * 0.76)
+
+		if limb.side == -1:
+			var extended := Basis(Vector3.UP, PI * 0.5)
+			limb.shoulder.basis = limb.shoulder.basis.slerp(extended, punch)
+			limb.elbow.rotation.y *= 1.0 - punch
+	chest.rotation.x += punch * 0.28
+
+func play_attack(windup: float) -> void:
+	if attack_tween:
+		attack_tween.kill()
+	attack_tween = create_tween()
+	attack_tween.tween_property(self, "punch", 1.0, windup).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	attack_tween.tween_property(self, "punch", 0.0, 0.24).set_trans(Tween.TRANS_SINE)

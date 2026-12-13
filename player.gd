@@ -19,3 +19,7 @@ func _physics_process(delta: float) -> void:
 		var heading := atan2(-direction.x, -direction.z)
 		rotation.y = rotate_toward(rotation.y, heading, turn_speed * delta)
 	move_and_slide()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"melee_attack"):
+		$Melee.try_attack()

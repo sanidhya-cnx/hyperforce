@@ -2,6 +2,8 @@
 
 [ext_resource type="PackedScene" path="res://player.tscn" id="1"]
 
+[ext_resource type="PackedScene" path="res://combat/dummy.tscn" id="2"]
+
 [sub_resource type="Environment" id="Sky"]
 background_mode = 1
 background_color = Color(0.63, 0.78, 0.86, 1)
@@ -62,3 +64,7 @@ rotation_degrees = Vector3(-35.26439, 45, 0)
 projection = 1
 size = 12.0
 current = true
+
+[node name="TrainingDummy" parent="." instance=ExtResource("2")]
+position = Vector3(2.3, 1, -2.3)
+rotation_degrees = Vector3(0, -10, 0)
