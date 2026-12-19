@@ -178,6 +178,16 @@ mesh = bpy.data.meshes.new('Aegis')
 mesh.from_pydata(verts,[],faces)
 mesh.update()
 assert not mesh.validate()
+# Keep chamfers and seams sharp but smooth shallow curvature on armor.
+import bmesh
+bm = bmesh.new()
+bm.from_mesh(mesh)
+for face in bm.faces:
+    face.smooth = True
+for edge in bm.edges:
+    edge.smooth = edge.calc_face_angle(pi) < .63
+bm.to_mesh(mesh)
+bm.free()
 body = bpy.data.objects.new('Armor',mesh)
 bpy.context.collection.objects.link(body)
 for m in materials:
@@ -259,7 +269,7 @@ for clip,length in [('Idle',120),('Guard',72),('Run',32),('Punch',28),
             down = 1.01-sink-lift
             knee = acos(max(-1,min(1,(down**2+z**2-.394**2-.616**2)/(2*.394*.616))))
             thigh = -atan2(z,down)-atan2(.616*sin(knee),.394+.616*cos(knee))
-            spread = (.079+.064*guard+.08*reach)*s
+            spread = (.079+.064*guard+.025*reach)*s
             pose('Thigh'+tag,thigh-.35*fall,-spread)
             pose('Shin'+tag,knee+.3*fall)
             pose('Boot'+tag,-thigh-knee-.64*lift,spread,.08*s)
@@ -272,18 +282,18 @@ for clip,length in [('Idle',120),('Guard',72),('Run',32),('Punch',28),
                 elbow += 1.71*hit
                 outward += .36*coil
             else:
-                arm += .48*hit-1.66*reach
+                arm += .48*hit-1.04*reach
                 elbow += .3*reach
-                wrist = 1.57*reach
-            pose('Arm'+tag,arm,outward-.8*s*fall,-.48*hit if s<0 else .78*reach)
+                wrist = 1.32*reach
+            pose('Arm'+tag,arm,outward-.8*s*fall,-.48*hit if s<0 else .64*reach)
             pose('Forearm'+tag,elbow)
             # Turn the palm normal toward the viewer while opening the fingers.
             pose('Hand'+tag,wrist,0,pi*reach if s>0 else 0)
             for i in range(4):
                 opening = reach if s>0 else 0
                 pose('Digit'+str(i)+tag,(-.45-guard*1.62-.37*running)*(1-opening),
-                     (i-1.5)*.21*opening)
-            pose('Thumb'+tag,-.19-.41*guard,.37*s*guard)
+                     (1.5-i)*.41*opening)
+            pose('Thumb'+tag,-.19-.41*guard,.37*s*guard+.65*opening)
     rig.animation_data.action = None
 
 out = Path(__file__).resolve().parents[1]/'assets/enemies/armored_robot.glb'

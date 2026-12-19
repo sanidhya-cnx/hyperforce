@@ -64,3 +64,7 @@ Rebuilt armor using the supplied front view. Godot import and render passed with
 ### feat: animate robot guard, stride, strike, recoil, fall and open palm
 
 Rendered all seven embedded clips in Godot. Measured wrist travel from 0.14 to 0.93 units forward between anticipation and impact at 0.32 seconds.
+
+### art: refine armor normals and match the open palm pose
+
+Compared a low-angle Godot render to the supplied illustration and adjusted reach, wrist angle and digit spread. Rig and punch contact test passed.
