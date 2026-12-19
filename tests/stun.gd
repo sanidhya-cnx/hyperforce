@@ -13,9 +13,26 @@ func test() -> void:
 	e.rotation.y = 0
 	for i in 45:
 		await physics_frame
+	assert(e.state == e.State.ATTACK and e.melee.impact_in <= 0 and p.health.hp == 100)
+	for i in 75:
+		await physics_frame
 		if e.melee.impact_in > 0 and e.melee.impact_in < 0.08:
 			break
 	assert(e.melee.impact_in > 0)
+	p.position = Vector3(0,1,-2)
+	for i in 6:
+		await physics_frame
+	assert(e.melee.impact_in <= 0 and p.health.hp == 100)
+	p.position = Vector3.UP
+	e.position = Vector3(0,1,1.1)
+	var raised := false
+	for i in 120:
+		await physics_frame
+		if e.get_node("Model/Fist").position.y > 0.12:
+			raised = true
+		if e.melee.impact_in > 0 and e.melee.impact_in < 0.08:
+			break
+	assert(raised and e.melee.impact_in > 0)
 	e.health.take_damage(20)
 	assert(e.state == e.State.STUNNED and e.melee.impact_in == 0)
 	for i in 10:

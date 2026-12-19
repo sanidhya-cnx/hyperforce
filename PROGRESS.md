@@ -44,3 +44,7 @@ Added visible target locking, bounded turns and head tracking. Tested tracking m
 ## enhance ultimate optic blast and radial knockback
 
 Widened ultimate and reduced cooldown to ten seconds. Verified one damage event per victim, radial falloff, forced interruption during immunity and controls.
+
+## introduce enemy attack anticipation and initial delay
+
+Randomized entry delay between 0.8 and 1.5 seconds. Verified anticipation, leaving range, stun cancellation, normal subsequent hits, AI and waves.

@@ -16,6 +16,10 @@ enum State { IDLE, PATROL, CHASE, ATTACK, STUNNED, DEAD }
 @onready var pause := idle_time
 var state := State.IDLE
 var target: HealthComponent
+@export var initial_delay_min := 0.8
+@export var initial_delay_max := 1.5
+var opening := 0.0
+var engaged := false
 var waypoint := 0
 var repath := 0.0
 var returning := false
@@ -78,6 +82,10 @@ func _enter(next: State) -> void:
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD or NavigationServer3D.map_get_iteration_id(agent.get_navigation_map()) == 0:
 		return
+	if engaged and (not is_instance_valid(target) or target.hp == 0 or global_position.distance_to(target.global_position) > melee.reach):
+		engaged = false
+		if melee.impact_in > 0:
+			_cancel_punch()
 	if state == State.STUNNED:
 		chain_time += delta
 		stun_left -= delta
@@ -91,7 +99,10 @@ func _physics_process(delta: float) -> void:
 	_sense()
 	if target:
 		var distance := global_position.distance_to(target.global_position)
-		_enter(State.ATTACK if distance <= melee.reach - 0.08 else State.CHASE)
+		if not engaged and distance <= melee.reach - 0.08:
+			engaged = true
+			opening = randf_range(initial_delay_min, initial_delay_max)
+		_enter(State.ATTACK if engaged else State.CHASE)
 	elif state == State.CHASE or state == State.ATTACK:
 		_enter(State.PATROL)
 	var desired := Vector3.ZERO
@@ -122,7 +133,8 @@ func _physics_process(delta: float) -> void:
 		State.ATTACK:
 			var direction := (target.global_position - global_position).slide(Vector3.UP).normalized()
 			_face(direction, delta)
-			if -global_basis.z.dot(direction) > 0.95:
+			opening = maxf(0, opening - delta)
+			if opening <= 0 and -global_basis.z.dot(direction) > 0.95 and melee.clear_path(target):
 				melee.try_attack()
 	if not desired.is_zero_approx():
 		_face(desired, delta)
@@ -166,7 +178,9 @@ func _process(delta: float) -> void:
 
 func _punch(windup: float) -> void:
 	punch_tween = create_tween()
-	punch_tween.tween_property($Model/Fist, "position:z", -0.92, windup)
+	punch_tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	punch_tween.tween_property($Model/Fist, "position", Vector3(0.5,0.24,0.12), windup * 0.62)
+	punch_tween.tween_property($Model/Fist, "position", Vector3(0.43,0,-0.92), windup * 0.38)
 	punch_tween.tween_property($Model/Fist, "position:z", -0.15, 0.22)
 
 func _health_changed(hp: int, _maximum: int) -> void:
@@ -183,11 +197,14 @@ func shock(impulse: Vector3, duration: float) -> void:
 	chain_time = 0
 	_react(health.hp, duration, "optic")
 
-func _react(hp: int, duration: float, kind: String) -> void:
+func _cancel_punch() -> void:
 	melee.cancel()
 	if punch_tween:
 		punch_tween.kill()
-	$Model/Fist.position.z = -0.15
+	$Model/Fist.position = Vector3(0.43,0,-0.15)
+
+func _react(hp: int, duration: float, kind: String) -> void:
+	_cancel_punch()
 	if recoil:
 		recoil.kill()
 	if hp <= 0:
