@@ -11,9 +11,16 @@ signal died
 func _ready() -> void:
 	add_to_group(&"damage_targets")
 
-func take_damage(amount: int) -> void:
+var reaction := "punch"
+var impulse := Vector3.ZERO
+var stun := -1.0
+
+func take_damage(amount: int, kind := "punch", push := Vector3.ZERO, duration := -1.0) -> void:
 	if hp == 0 or amount <= 0:
 		return
+	reaction = kind
+	impulse = push
+	stun = duration
 	hp = maxi(0, hp - amount)
 	changed.emit(hp, max_hp)
 	if hp == 0:

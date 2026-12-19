@@ -13,6 +13,9 @@ signal hit(target: HealthComponent, damage: int)
 @export_range(0.01, 1) var windup := 0.14
 @export_range(1, 180) var arc_degrees := 110.0
 
+@export var punch_push := 0.85
+@export var kick_push := 1.65
+@export var finisher_push := 4.8
 var remaining := 0.0
 var impact_in := 0.0
 
@@ -41,7 +44,11 @@ func _physics_process(delta: float) -> void:
 func _strike() -> void:
 	var closest := nearest(true)
 	if closest:
-		closest.take_damage(damage)
+		var kick: bool = chain and chain.move in ["front","side","roundhouse","heavy","spin","knee","aerial"]
+		var force := kick_push if kick else punch_push
+		if chain and chain.step == 2:
+			force = finisher_push
+		closest.take_damage(damage, "kick" if kick else "punch", -global_basis.z * force)
 		hit.emit(closest, damage)
 
 # Only mobile opponents pull aim. The dummy remains a directional fallback.

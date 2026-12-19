@@ -21,6 +21,12 @@ var repath := 0.0
 var returning := false
 var respawning_player: PhysicsBody3D
 @export_range(0.05, 1.0) var stun_duration := 0.23
+@export var max_stun_chain := 0.65
+@export var recovery := 0.48
+@export var drag := 15.0
+var immune := 0.0
+var chain_time := 0.0
+var push := Vector3.ZERO
 var stun_left := 0.0
 var punch_tween: Tween
 var recoil: Tween
@@ -73,11 +79,15 @@ func _physics_process(delta: float) -> void:
 	if state == State.DEAD or NavigationServer3D.map_get_iteration_id(agent.get_navigation_map()) == 0:
 		return
 	if state == State.STUNNED:
+		chain_time += delta
 		stun_left -= delta
-		if stun_left > 0:
+		if stun_left > 0 and chain_time < max_stun_chain:
 			agent.velocity = Vector3.ZERO
 			return
+		immune = recovery
+		chain_time = 0.0
 		_enter(State.PATROL)
+	immune = maxf(0, immune - delta)
 	_sense()
 	if target:
 		var distance := global_position.distance_to(target.global_position)
@@ -136,6 +146,8 @@ func _move(safe_velocity: Vector3) -> void:
 		return
 	if state == State.STUNNED:
 		safe_velocity = Vector3.ZERO
+	safe_velocity += push
+	push = push.move_toward(Vector3.ZERO, drag * get_physics_process_delta_time())
 	velocity.x = safe_velocity.x
 	velocity.z = safe_velocity.z
 	if not is_on_floor():
@@ -159,6 +171,9 @@ func _punch(windup: float) -> void:
 
 func _health_changed(hp: int, _maximum: int) -> void:
 	$Display/Bar.value = hp
+	push = health.impulse.slide(Vector3.UP)
+	if hp > 0 and (immune > 0 or health.stun == 0):
+		return
 	melee.cancel()
 	if punch_tween:
 		punch_tween.kill()
@@ -168,13 +183,17 @@ func _health_changed(hp: int, _maximum: int) -> void:
 	if hp <= 0:
 		return
 	_enter(State.STUNNED)
-	stun_left = stun_duration
+	stun_left = stun_duration if health.stun < 0 else health.stun
 	agent.velocity = Vector3.ZERO
-	$Model.rotation.x = 0.42
+	$Model.rotation = Vector3(0.42, 0.16, 0)
+	if health.reaction == "kick":
+		$Model.rotation = Vector3(0.34, -0.2, 0.38)
+	elif health.reaction == "optic":
+		$Model.rotation = Vector3(0.61, 0, -0.1)
 	$Model.position.z = 0.18
 	recoil = create_tween().set_parallel()
-	recoil.tween_property($Model, "rotation:x", 0.0, stun_duration)
-	recoil.tween_property($Model, "position:z", 0.0, stun_duration)
+	recoil.tween_property($Model, "rotation", Vector3.ZERO, stun_left)
+	recoil.tween_property($Model, "position:z", 0.0, stun_left)
 
 func _die() -> void:
 	_enter(State.DEAD)

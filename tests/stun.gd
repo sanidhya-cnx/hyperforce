@@ -28,5 +28,15 @@ func test() -> void:
 	for i in 26:
 		await physics_frame
 	assert(p.health.hp == 90)
+	while e.immune > 0:
+		await physics_frame
+	for kind in ["punch","kick","optic"]:
+		e.health.take_damage(1, kind, Vector3.RIGHT * 2)
+		assert(e.push.x == 2)
+		assert(e.state == e.State.STUNNED)
+	for i in 43:
+		e.health.take_damage(1)
+		await physics_frame
+	assert(e.immune > 0 and e.state != e.State.STUNNED)
 	print("Stun PASS")
 	quit()
