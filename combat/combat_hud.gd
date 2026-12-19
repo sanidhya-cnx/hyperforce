@@ -12,13 +12,13 @@ func _ready() -> void:
 	$Panel.offset_bottom = 137
 	add_child(energy)
 	energy.position = Vector2(32,71)
-	energy.size = Vector2(176,8)
 	energy.show_percentage = false
 	energy.max_value = optics.energy_max
 	var fill := StyleBoxFlat.new()
 	fill.bg_color = Color("58dfff")
 	energy.add_theme_stylebox_override("fill",fill)
 	energy.add_theme_stylebox_override("background",$Bar.get_theme_stylebox("background"))
+	energy.size = Vector2(176,8)
 	for i in 3:
 		var label := Label.new()
 		add_child(label)

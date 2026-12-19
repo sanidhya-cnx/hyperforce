@@ -268,6 +268,8 @@ func _strike_pose(side: float) -> void:
 		model.rotation.y = TAU * smoothstep(0, CONTACT, clips.current_animation_position)
 	chest.rotation.x -= 0.65 * punch
 	chest.rotation.z += side * 0.27 * chamber
+	head.rotation.x += 0.53 * punch
+	head.rotation.z -= side * 0.17 * chamber
 	pelvis.rotation.y = side * chamber * (0.55 if sweep else 0.14)
 	leg.hip.rotation.y = -pelvis.rotation.y * punch
 	if move == "roundhouse":

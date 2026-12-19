@@ -225,9 +225,10 @@ func _draw_beam(start: Vector3, radius: float) -> void:
 		var ray := MeshInstance3D.new()
 		var mesh := BoxMesh.new()
 		mesh.size = Vector3.ONE
-		mesh.material = _red(Color(1,0,0,0.25) if size > 1 else (Color.RED if size == 1 else Color(1,0.65,0.53)))
+		mesh.material = _red(Color(1,0,0,0.25) if size > 1 else (Color(1,0,0,0.56) if size == 1 else Color(1,0.65,0.53)))
 		ray.mesh = mesh
-		ray.scale = Vector3(radius * size * 2, radius * size, start.distance_to(endpoint))
+		ray.scale = Vector3(radius * size * 1.55, radius * size * 0.7, start.distance_to(endpoint))
+		ray.sorting_offset = 1.0 if size == 1.7 else 0.0
 		ray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		beam.add_child(ray)
 	if mode == "E":
