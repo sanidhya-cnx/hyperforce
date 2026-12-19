@@ -17,3 +17,10 @@
 Integrated a locally authored 16-bone GLB with 37,604 triangles, UV-mapped suit fabric, an emissive visor and 11 animation clips. Runtime skeletal poses use the existing strike timing. Sustained full-speed movement blends into sprint without changing movement speed. The visor and both hands have runtime markers for future effects. Chiro assets and the isometric camera remain intact.
 
 All nine Godot suites passed locally. The Compatibility Web build displayed Cyclops and the three-hit combo reduced the dummy to 40 HP. Space triggered the jump pose. The model is a stylized interpretation of the supplied single view, with inferred rear details and fixed fists.
+
+## Branching melee and optic combat
+
+- Added buffered light and heavy routes, jumping attacks and procedural skeletal poses using the original 16-bone rig. No costume or GLB edits.
+- Added enemy recoil, bounded stun recovery and finisher knockback. Added Q burst, steerable E channel, charged R blast, energy, cooldowns, damage numbers and streak HUD.
+- All 12 fixed-step Godot suites passed on a clean checkout of the gameplay commits. Desktop Compatibility renders were inspected for beam alignment and selected strike poses. A Chrome WebGL smoke test showed E firing and draining energy. Replaced unsupported icon glyphs with drawn shapes and checked the exported HUD again.
+- The L-H-H knee needs early buffering because L-H-L shares its opening. Animation blends are procedural, with fixed fists and no new authored clips. Full-speed visual review of every moving transition, audio playback quality and exhaustive browser input testing remain open.
