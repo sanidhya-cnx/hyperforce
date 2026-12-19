@@ -26,6 +26,7 @@ func _die() -> void:
 	velocity = Vector3.ZERO
 	buffered_clicks.clear()
 	$Melee.cancel()
+	$Optics.channel(false)
 	$Optics.stop()
 	$Cyclops.die()
 	$CollisionShape3D.set_deferred("disabled", true)
@@ -54,6 +55,8 @@ func _physics_process(delta: float) -> void:
 	var direction := right * input.x + down * input.y
 
 	var move_speed := speed * 0.4 if Input.is_key_pressed(KEY_SHIFT) else speed
+	if $Optics.mode == "E":
+		move_speed *= $Optics.move_factor
 	var horizontal := Vector2(velocity.x, velocity.z)
 	if input.is_zero_approx():
 		horizontal = horizontal.move_toward(Vector2.ZERO, acceleration * delta)
@@ -81,6 +84,9 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.keycode == KEY_E and not event.echo:
+		$Optics.channel(event.pressed and health.hp > 0)
+		return
 	if not health.hp or not event.is_pressed() or event.is_echo():
 		return
 	if event is InputEventKey and event.keycode == KEY_Q:

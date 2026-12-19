@@ -3,6 +3,16 @@ extends Node3D
 signal hit(target: HealthComponent, damage: int)
 signal fired(mode: String)
 
+@export var energy_max := 100.0
+@export var drain := 25.0
+@export var regeneration := 14.0
+@export var move_factor := 0.38
+@export var tick_damage := 8
+@export_range(0.05,1.0) var tick_interval := 0.2
+@onready var energy := energy_max
+var tick := 0.0
+var held := false
+var depleted := false
 @export var reach := 16.0
 @export var quick_damage := 45
 @export var quick_cooldown := 2.0
@@ -78,13 +88,40 @@ func begin(key: String) -> bool:
 	flare.show()
 	return true
 
+func channel(active: bool) -> void:
+	held = active
+	if not held:
+		depleted = false
+		if mode == "E":
+			stop()
+
 func stop() -> void:
+	if mode == "E" and is_instance_valid(beam):
+		beam.queue_free()
+		beam = null
 	mode = ""
 	flare.hide()
 	target = null
 
 func _physics_process(delta: float) -> void:
 	quick_left = maxf(0, quick_left - delta)
+	if mode == "" and held and not depleted and player.health.hp and $"../Melee".remaining <= 0 and energy > 0:
+		mode = "E"
+		flare.show()
+		flare.scale.y = 1.8
+		tick = 0
+		beam = null
+	if mode == "E":
+		energy = maxf(0, energy - drain * delta)
+		tick -= delta
+		_cast(-global_basis.z, 0.19, tick_damage if tick <= 0 else 0, 0.3, true)
+		if tick <= 0:
+			tick += tick_interval
+		if energy <= 0:
+			depleted = true
+			stop()
+		return
+	energy = minf(energy_max, energy + regeneration * delta)
 	if mode == "":
 		return
 	if is_instance_valid(target) and _valid(target):
@@ -109,6 +146,9 @@ func _cast(direction: Vector3, radius: float, damage: int, force: float, pierce:
 	var wall := _wall(start, start + direction * reach)
 	endpoint = wall.get("position", start + direction * reach)
 	var length := start.distance_to(endpoint)
+	if damage == 0:
+		_draw_beam(start, radius)
+		return
 	var victims: Array[HealthComponent] = []
 	for h: HealthComponent in get_tree().get_nodes_in_group("damage_targets"):
 		if not _valid(h):
@@ -142,6 +182,12 @@ func _cast(direction: Vector3, radius: float, damage: int, force: float, pierce:
 func _draw_beam(start: Vector3, radius: float) -> void:
 	if start.distance_squared_to(endpoint) < 0.0001:
 		return
+	if mode == "E" and is_instance_valid(beam):
+		beam.global_position = (start + endpoint) / 2
+		beam.look_at(endpoint)
+		for ray in beam.get_children():
+			ray.scale.z = start.distance_to(endpoint)
+		return
 	beam = Node3D.new()
 	add_child(beam)
 	beam.top_level = true
@@ -156,6 +202,8 @@ func _draw_beam(start: Vector3, radius: float) -> void:
 		ray.scale = Vector3(radius * size * 2, radius * size, start.distance_to(endpoint))
 		ray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		beam.add_child(ray)
+	if mode == "E":
+		return
 	var fade := beam.create_tween()
 	fade.tween_property(beam, "scale", Vector3(0.01,0.01,1), 0.17)
 	fade.tween_callback(beam.queue_free)

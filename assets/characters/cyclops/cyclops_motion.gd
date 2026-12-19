@@ -4,6 +4,7 @@ extends Node3D
 @onready var skeleton: Skeleton3D = $Model/Cyclops/Skeleton3D
 var model: Node3D
 var controls: Array[Node3D] = []
+var touch := 0.0
 var hurt := 0.0
 var dying := false
 var fall := 0.0
@@ -95,6 +96,7 @@ func play_attack(windup: float) -> void:
 
 func reset_motion() -> void:
 	clips.stop()
+	touch = 0.0
 	hurt = 0.0
 	dying = false
 	fall = 0.0
@@ -117,6 +119,7 @@ func _physics_process(delta: float) -> void:
 		fall = minf(1.0, fall + delta / 0.72)
 		_pose()
 		return
+	touch = move_toward(touch, 1.0 if $"../Optics".mode == "E" else 0.0, delta * 8)
 	hurt = move_toward(hurt, 0.0, delta * 4.3)
 	if clips.is_playing():
 		clips.advance(delta)
@@ -170,6 +173,8 @@ func _pose() -> void:
 			limb.shoulder.rotate_z(0.48 * limb.side * tuck * (1.0 - guard))
 
 	_strike_pose(side)
+	if touch > 0:
+		_touch_visor()
 	var recoil := sin(hurt * PI)
 	chest.rotation.x -= recoil * 0.28
 	chest.rotation.z += recoil * 0.12
@@ -269,3 +274,20 @@ func _strike_pose(side: float) -> void:
 	leg.hip.rotation.z = side * (0.65 if sweep else 0.14) * chamber * (1.0 - punch)
 	leg.knee.rotation.x = lerpf(leg.knee.rotation.x, lerpf(1.94, 1.86 if move == "knee" else 0.15, punch), chamber)
 	leg.ankle.rotation.x = lerpf(leg.ankle.rotation.x, -0.18, chamber)
+
+# Place the wrist beside the visor with a two-link solve in chest space.
+func _touch_visor() -> void:
+	var limb := limbs[0]
+	var goal := head.transform * Vector3(-0.20, 0.13, 0.11) - limb.shoulder.position
+	var a := limb.elbow.position.length()
+	var b := _bone("HandR").position.length()
+	var d := clampf(goal.length(), absf(a-b)+0.001, a+b-0.001)
+	var axis := goal.normalized()
+	var pole := Vector3(-1,-1,0.55).slide(axis).normalized()
+	var angle := acos(clampf((a*a+d*d-b*b)/(2*a*d),-1,1))
+	var upper := axis*cos(angle) + pole*sin(angle)
+	var lower := (goal - upper*a).normalized()
+	var normal := upper.cross(lower).normalized()
+	var pose := Basis(-upper, normal, (-upper).cross(normal))
+	limb.shoulder.basis = limb.shoulder.basis.slerp(pose, touch)
+	limb.elbow.rotation.y = lerpf(limb.elbow.rotation.y, upper.angle_to(lower), touch)
