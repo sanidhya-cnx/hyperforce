@@ -24,3 +24,7 @@ All nine Godot suites passed locally. The Compatibility Web build displayed Cycl
 - Added enemy recoil, bounded stun recovery and finisher knockback. Added Q burst, steerable E channel, charged R blast, energy, cooldowns, damage numbers and streak HUD.
 - All 12 fixed-step Godot suites passed on a clean checkout of the gameplay commits. Desktop Compatibility renders were inspected for beam alignment and selected strike poses. A Chrome WebGL smoke test showed E firing and draining energy. Replaced unsupported icon glyphs with drawn shapes and checked the exported HUD again.
 - The L-H-H knee needs early buffering because L-H-L shares its opening. Animation blends are procedural, with fixed fists and no new authored clips. Full-speed visual review of every moving transition, audio playback quality and exhaustive browser input testing remain open.
+
+## improve Cyclops relaxed idle animation
+
+Added relaxed knees, wider stance, shoulder drift and weight transfer. Animation, rig and jump suites passed.

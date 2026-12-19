@@ -140,14 +140,21 @@ func _physics_process(delta: float) -> void:
 	full_speed_time = full_speed_time + delta if speed >= 4.9 else 0.0
 	sprint = lerpf(sprint, smoothstep(0.18, 0.4, full_speed_time), 1.0 - exp(-19.0 * delta))
 	run = lerpf(run, smoothstep(2.0, 4.1, speed), 1.0 - exp(-15.0 * delta))
-	breath = fmod(breath + delta * 2.6, TAU)
+	breath = fmod(breath + delta * 2.6, TAU * 2)
 	phase = fmod(phase + travel / (scale.x * _cycle_length()), 1.0)
 	_pose()
 
 func _cycle_length() -> float:
 	return lerpf(1.96, 2.86, run) + 0.36 * sprint
 
+var idle := 0.0
+
 func _pose() -> void:
+	idle = (1.0 - motion) * (1.0 - guard) * (1.0 - maxf(touch, brace))
+	if dying or airtime > 0:
+		idle = 0
+	var shift := sin(breath * 0.5) * idle
+	model.position.x = 0.018 * shift
 	var swing := sin(phase * TAU) * motion
 	var side := 1.0 if chain.move in ["cross", "left_jab", "hook", "side", "knee"] else -1.0
 	var power := 1.0 if combo == 2 else 0.0
@@ -159,11 +166,13 @@ func _pose() -> void:
 	# Lower the hips enough for a planted foot to reach without scaling bones.
 	var sink := 1.10 - sqrt(1.10 * 1.10 - arc * arc)
 	model.position.y = -motion * (sink + 0.022) * (1.0 - flight) - 0.085 * coil - 0.13 * sin(PI * landing)
+	model.position.y -= 0.018 * idle
 	model.position.y -= 0.11 * brace
 	pelvis.rotation.y = -0.12 * swing + 0.52 * twist
 	chest.position.y = 1.42 + 0.015 * sin(breath) * (1.0 - motion)
 	chest.rotation = Vector3(0.13 * run + 0.09 * sprint + (0.24 + 0.13 * power) * punch - 0.1 * coil,
 		0.19 * swing * (1.0 - guard) + twist, 0.044 * swing + side * 0.1 * coil)
+	chest.rotation.z -= 0.028 * shift
 	chest.rotation.x += 0.23 * brace
 	head.rotation = Vector3(-0.65 * chest.rotation.x + 0.022 * sin(breath), -0.72 * chest.rotation.y, 0)
 	for limb in limbs:
@@ -221,6 +230,8 @@ func _arm(limb: Limb, stride: float, striking: bool) -> void:
 	var swing := stride * (0.48 + 0.28 * run) + run * 0.34
 	var bend := 0.18 + motion * 0.28 + run * (0.78 - 0.19 * stride)
 	var shoulder := Basis(Vector3.RIGHT, swing) * Basis(Vector3.BACK, drop)
+	shoulder = shoulder.slerp(Basis(Vector3.RIGHT, 0.13 + limb.side * 0.055) * Basis(Vector3.BACK, -limb.side * (1.28 + 0.025*sin(breath))), idle)
+	bend += 0.23 * idle
 	var ready_angle := 0.54 * coil if striking else -0.36
 	var ready_arm := Basis(Vector3.RIGHT, ready_angle) * Basis(Vector3.BACK, -limb.side * 1.25)
 	shoulder = shoulder.slerp(ready_arm, guard)
@@ -249,7 +260,8 @@ func _strike_pose(side: float) -> void:
 	var move: String = chain.move
 	model.rotation.y = 0
 	for limb in limbs:
-		limb.hip.rotation.z = 0
+		limb.hip.rotation.z = 0.065 * limb.side * idle - model.position.x / 1.1
+		limb.ankle.rotation.z = -limb.hip.rotation.z
 		limb.hip.rotation.y = 0
 	if move == "uppercut":
 		model.position.y -= 0.06 * coil
