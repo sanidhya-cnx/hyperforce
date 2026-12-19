@@ -5,38 +5,12 @@
 [ext_resource type="Script" path="res://combat/health.gd" id="3"]
 
 
+[ext_resource type="PackedScene" path="res://assets/enemies/armored_robot.glb" id="4"]
+[ext_resource type="Script" path="res://enemies/robot_motion.gd" id="5"]
+
 [sub_resource type="CapsuleShape3D" id="Shape"]
-radius = 0.43
+radius = 0.405
 height = 2.0
-
-[sub_resource type="StandardMaterial3D" id="Shell"]
-albedo_color = Color(0.72, 0.13, 0.26, 1)
-
-[sub_resource type="StandardMaterial3D" id="Dark"]
-albedo_color = Color(0.14, 0.11, 0.23, 1)
-
-[sub_resource type="StandardMaterial3D" id="Light"]
-shading_mode = 0
-albedo_color = Color(1, 0.78, 0.18, 1)
-
-[sub_resource type="CapsuleMesh" id="Core"]
-material = SubResource("Dark")
-radius = 0.37
-height = 1.56
-
-[sub_resource type="SphereMesh" id="Helmet"]
-material = SubResource("Shell")
-radius = 0.48
-height = 0.86
-
-[sub_resource type="BoxMesh" id="Visor"]
-material = SubResource("Light")
-size = Vector3(0.52, 0.1, 0.14)
-
-[sub_resource type="SphereMesh" id="Hand"]
-material = SubResource("Shell")
-radius = 0.22
-height = 0.44
 
 [sub_resource type="StyleBoxFlat" id="Track"]
 bg_color = Color(0.08, 0.065, 0.12, 1)
@@ -71,31 +45,17 @@ script = ExtResource("3")
 script = ExtResource("2")
 team = 1
 damage = 10
-reach = 1.45
+reach = 1.48
+arc_degrees = 76.0
 cooldown = 1.15
 windup = 0.32
 
 [node name="Model" type="Node3D" parent="."]
+script = ExtResource("5")
 
-[node name="Torso" type="MeshInstance3D" parent="Model"]
-position = Vector3(0, -0.21, 0)
-mesh = SubResource("Core")
-
-[node name="Head" type="MeshInstance3D" parent="Model"]
-position = Vector3(0, 0.55, 0)
-mesh = SubResource("Helmet")
-
-[node name="Visor" type="MeshInstance3D" parent="Model"]
-position = Vector3(0, 0.56, -0.41)
-mesh = SubResource("Visor")
-
-[node name="Fist" type="MeshInstance3D" parent="Model"]
-position = Vector3(0.43, 0, -0.15)
-mesh = SubResource("Hand")
-
-[node name="OtherHand" type="MeshInstance3D" parent="Model"]
-position = Vector3(-0.43, 0, -0.15)
-mesh = SubResource("Hand")
+[node name="Armor" parent="Model" instance=ExtResource("4")]
+position = Vector3(0, -1, 0)
+rotation_degrees = Vector3(0, 180, 0)
 
 [node name="Display" type="CanvasLayer" parent="."]
 

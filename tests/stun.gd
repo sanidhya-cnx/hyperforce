@@ -28,7 +28,7 @@ func test() -> void:
 	var raised := false
 	for i in 120:
 		await physics_frame
-		if e.get_node("Model/Fist").position.y > 0.12:
+		if e.motion.clips.current_animation == "Punch" and e.motion.clips.current_animation_position >= 0.12:
 			raised = true
 		if e.melee.impact_in > 0 and e.melee.impact_in < 0.08:
 			break

@@ -32,14 +32,15 @@ var immune := 0.0
 var chain_time := 0.0
 var push := Vector3.ZERO
 var stun_left := 0.0
-var punch_tween: Tween
+@onready var motion = $Model
 var recoil: Tween
-var stride := 0.0
+
 
 func _ready() -> void:
 	agent.velocity_computed.connect(_move)
 	agent.max_speed = maxf(patrol_speed, chase_speed)
-	melee.attack_started.connect(_punch)
+	melee.attack_started.connect(motion.punch)
+	melee.impact_reached.connect(motion.contact)
 	health.died.connect(_die)
 	$Display/Bar.max_value = health.max_hp
 	$Display/Bar.value = health.hp
@@ -166,22 +167,13 @@ func _move(safe_velocity: Vector3) -> void:
 		velocity += get_gravity() * get_physics_process_delta_time()
 	move_and_slide()
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	if state == State.DEAD:
 		return
 	var camera := get_viewport().get_camera_3d()
 	if camera:
 		var bar := $Display/Bar
 		bar.position = (camera.unproject_position(global_position + Vector3.UP * 1.3) - bar.size / 2).round()
-	stride += delta * velocity.slide(Vector3.UP).length() * 4.0
-	$Model.position.y = 0.05 * absf(sin(stride))
-
-func _punch(windup: float) -> void:
-	punch_tween = create_tween()
-	punch_tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	punch_tween.tween_property($Model/Fist, "position", Vector3(0.5,0.24,0.12), windup * 0.62)
-	punch_tween.tween_property($Model/Fist, "position", Vector3(0.43,0,-0.92), windup * 0.38)
-	punch_tween.tween_property($Model/Fist, "position:z", -0.15, 0.22)
 
 func _health_changed(hp: int, _maximum: int) -> void:
 	$Display/Bar.value = hp
@@ -199,9 +191,7 @@ func shock(impulse: Vector3, duration: float) -> void:
 
 func _cancel_punch() -> void:
 	melee.cancel()
-	if punch_tween:
-		punch_tween.kill()
-	$Model/Fist.position = Vector3(0.43,0,-0.15)
+	motion.cancel_punch()
 
 func _react(hp: int, duration: float, kind: String) -> void:
 	_cancel_punch()
@@ -212,12 +202,13 @@ func _react(hp: int, duration: float, kind: String) -> void:
 	_enter(State.STUNNED)
 	stun_left = stun_duration if duration < 0 else duration
 	agent.velocity = Vector3.ZERO
-	$Model.rotation = Vector3(0.42, 0.16, 0)
+	motion.hit(stun_left)
+	$Model.rotation = Vector3(0.12, 0.1, 0)
 	if kind == "kick":
-		$Model.rotation = Vector3(0.34, -0.2, 0.38)
+		$Model.rotation = Vector3(0.11, -0.16, 0.19)
 	elif kind == "optic":
-		$Model.rotation = Vector3(0.61, 0, -0.1)
-	$Model.position.z = 0.18
+		$Model.rotation = Vector3(0.18, 0, -0.08)
+	$Model.position.z = 0.06
 	recoil = create_tween().set_parallel()
 	recoil.tween_property($Model, "rotation", Vector3.ZERO, stun_left)
 	recoil.tween_property($Model, "position:z", 0.0, stun_left)
@@ -228,6 +219,4 @@ func _die() -> void:
 	agent.avoidance_enabled = false
 	$CollisionShape3D.set_deferred("disabled", true)
 	$Display.hide()
-	var tween := create_tween()
-	tween.tween_property($Model, "scale", Vector3.ONE * 0.01, 0.35)
-	tween.tween_callback(queue_free)
+	motion.die()

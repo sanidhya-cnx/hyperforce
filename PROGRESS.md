@@ -68,3 +68,7 @@ Rendered all seven embedded clips in Godot. Measured wrist travel from 0.14 to 0
 ### art: refine armor normals and match the open palm pose
 
 Compared a low-angle Godot render to the supplied illustration and adjusted reach, wrist angle and digit spread. Rig and punch contact test passed.
+
+### feat: integrate animated armored robot into enemy AI and survival waves
+
+Preserved original visual as enemies/legacy_model.tscn. Updated collision radius, melee reach and arc. All 14 suites passed. Compatibility Web export rendered the first robot in Chrome. The open-palm Project clip is a pose asset only.
