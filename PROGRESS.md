@@ -40,3 +40,7 @@ Cycled five sequences, added three buffered slots and 30-damage finishers. Teste
 ## improve continuous optic beam targeting
 
 Added visible target locking, bounded turns and head tracking. Tested tracking movement, death retarget, range and wall loss, directional fallback, piercing damage and release.
+
+## enhance ultimate optic blast and radial knockback
+
+Widened ultimate and reduced cooldown to ten seconds. Verified one damage event per victim, radial falloff, forced interruption during immunity and controls.

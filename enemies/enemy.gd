@@ -174,6 +174,16 @@ func _health_changed(hp: int, _maximum: int) -> void:
 	push = health.impulse.slide(Vector3.UP)
 	if hp > 0 and (immune > 0 or health.stun == 0):
 		return
+	_react(hp, health.stun, health.reaction)
+
+func shock(impulse: Vector3, duration: float) -> void:
+	if health.hp == 0:
+		return
+	push = impulse
+	chain_time = 0
+	_react(health.hp, duration, "optic")
+
+func _react(hp: int, duration: float, kind: String) -> void:
 	melee.cancel()
 	if punch_tween:
 		punch_tween.kill()
@@ -183,12 +193,12 @@ func _health_changed(hp: int, _maximum: int) -> void:
 	if hp <= 0:
 		return
 	_enter(State.STUNNED)
-	stun_left = stun_duration if health.stun < 0 else health.stun
+	stun_left = stun_duration if duration < 0 else duration
 	agent.velocity = Vector3.ZERO
 	$Model.rotation = Vector3(0.42, 0.16, 0)
-	if health.reaction == "kick":
+	if kind == "kick":
 		$Model.rotation = Vector3(0.34, -0.2, 0.38)
-	elif health.reaction == "optic":
+	elif kind == "optic":
 		$Model.rotation = Vector3(0.61, 0, -0.1)
 	$Model.position.z = 0.18
 	recoil = create_tween().set_parallel()

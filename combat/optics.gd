@@ -16,9 +16,12 @@ var held := false
 var depleted := false
 @export var ultimate_damage := 85
 @export var ultimate_force := 9.0
-@export var ultimate_radius := 1.55
+@export var ultimate_radius := 2.1
+@export var shock_radius := 5.5
+@export var shock_force := 14.0
+@export var shock_stun := 0.44
 @export var ultimate_windup := 0.54
-@export var ultimate_cooldown := 30.0
+@export var ultimate_cooldown := 10.0
 var ultimate_left := 0.0
 var light := OmniLight3D.new()
 @export var reach := 16.0
@@ -151,7 +154,7 @@ func _physics_process(delta: float) -> void:
 	var ultimate := mode == "R"
 	var power := 1 - maxf(charge,0) / (ultimate_windup if ultimate else quick_windup)
 	flare.scale.y = 1 + 2 * power
-	light.light_energy = power * (4 if ultimate else 1)
+	light.light_energy = power * (7 if ultimate else 1)
 	if charge <= 0:
 		var direction := -global_basis.z
 		if target:
@@ -161,6 +164,7 @@ func _physics_process(delta: float) -> void:
 			if target and absf(target.global_position.y - global_position.y) < 0.6:
 				direction = -global_basis.z
 			_cast(direction, ultimate_radius, ultimate_damage, ultimate_force, true)
+			_shockwave()
 			$"../HitFeedback".shake_camera(0.15)
 		else:
 			_cast(direction, 0.11, quick_damage, quick_force, false)
@@ -247,7 +251,7 @@ func _draw_beam(start: Vector3, radius: float) -> void:
 		mesh.size = Vector3.ONE
 		mesh.material = _red(Color(1,0,0,0.25) if size > 1 else (Color(1,0,0,0.56) if size == 1 else Color(1,0.65,0.53)))
 		ray.mesh = mesh
-		ray.scale = Vector3(radius * size * 1.55, radius * size * 0.7, start.distance_to(endpoint))
+		ray.scale = Vector3(radius * size * (2.0 if mode == "R" else 1.55), radius * size * 0.7, start.distance_to(endpoint))
 		ray.sorting_offset = 1.0 if size == 1.7 else 0.0
 		ray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		beam.add_child(ray)
@@ -258,8 +262,33 @@ func _draw_beam(start: Vector3, radius: float) -> void:
 		beam.add_child(flash)
 		flash.light_color = Color.RED
 		flash.omni_range = 8
-		flash.light_energy = 6
+		flash.light_energy = 9
 		flash.create_tween().tween_property(flash,"light_energy",0,0.25)
 	var fade := beam.create_tween()
 	fade.tween_property(beam, "scale", Vector3(0.01,0.01,1), 0.31 if mode == "R" else 0.17)
 	fade.tween_callback(beam.queue_free)
+
+func _shockwave() -> void:
+	for h: HealthComponent in get_tree().get_nodes_in_group("damage_targets"):
+		if not _valid(h) or not h.get_parent().has_method("shock"):
+			continue
+		var offset := h.global_position - global_position
+		if offset.length() > shock_radius or not _wall(global_position, h.global_position).is_empty():
+			continue
+		var strength := shock_force * (1.0 - 0.7 * offset.length() / shock_radius)
+		h.get_parent().shock(offset.slide(Vector3.UP).normalized() * strength, shock_stun)
+		$"../HitFeedback".burst_at(h.global_position, false, Color.RED)
+	var ring := MeshInstance3D.new()
+	var mesh := TorusMesh.new()
+	mesh.inner_radius = 0.93
+	mesh.outer_radius = 1.0
+	mesh.material = _red(Color(1,0.08,0.03,0.85))
+	ring.mesh = mesh
+	add_child(ring)
+	ring.top_level = true
+	ring.global_position = global_position - Vector3.UP * 0.8
+	ring.scale = Vector3.ONE * 0.2
+	var tween := ring.create_tween()
+	tween.tween_property(ring,"scale",Vector3(shock_radius,2,shock_radius),0.28)
+	tween.tween_property(ring,"transparency",1.0,0.12)
+	tween.tween_callback(ring.queue_free)

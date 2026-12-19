@@ -16,7 +16,7 @@ Finishers deal 30 damage instead of 20 and push harder. Q and R can be buffered 
 
 - **Q** fires a 45-damage burst after 0.12 seconds. Cooldown is two seconds.
 - **Hold E** to track a visible enemy. Without a target, steer with WASD. The beam follows the visor, slows movement and deals 8 damage every 0.2 seconds to each opponent along its path. Release to recharge. After depletion, release before starting again.
-- **Keyboard R** charges for 0.54 seconds and fires a wide 85-damage blast. Cooldown is 30 seconds.
+- **Keyboard R** charges for 0.54 seconds and fires a wide 85-damage blast. A radial shockwave interrupts nearby enemies without a second damage hit. Cooldown is 10 seconds.
 
 Q and R aim at visible mobile enemies within 16 units. Face the training dummy manually. Walls block beam damage. The HUD counts successful hits, including individual beam ticks, with a 1.6-second inactivity reset.
 
