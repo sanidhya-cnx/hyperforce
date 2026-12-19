@@ -60,3 +60,7 @@ Verified local GLB import, 26 bones, 10264 triangles, six surfaces and desktop r
 ### art: match supplied robot silhouette, brass mask and amber emitters
 
 Rebuilt armor using the supplied front view. Godot import and render passed with seven surfaces and 11056 triangles. Hidden surfaces inferred.
+
+### feat: animate robot guard, stride, strike, recoil, fall and open palm
+
+Rendered all seven embedded clips in Godot. Measured wrist travel from 0.14 to 0.93 units forward between anticipation and impact at 0.32 seconds.

@@ -201,7 +201,92 @@ for name,indices in weights.items():
         body.vertex_groups.new(name=name).add(indices,1.0,'REPLACE')
 body.parent = rig
 body.modifiers.new('Rigid plates','ARMATURE').object = rig
+# Local rigid joints. Convert model axes to Blender's Y-aligned bone space.
+def pose(name, rx=0, ry=0, rz=0, offset=(0,0,0)):
+    p = rig.pose.bones[name]
+    rest = p.bone.matrix_local.to_quaternion()
+    q = rest.inverted() @ Euler((rx,ry,rz)).to_quaternion() @ rest
+    if p.rotation_quaternion.dot(q) < 0:
+        q.negate()
+    p.rotation_quaternion = q
+    p.location = rest.inverted() @ Vector(offset)
+    p.keyframe_insert('rotation_quaternion',frame=frame)
+    if name == 'Pelvis':
+        p.keyframe_insert('location',frame=frame)
+
+def ease(t):
+    v = min(1,max(0,t))
+    return v*v*(3-2*v)
+
+def pulse(t,a,b,c):
+    return ease((t-a)/(b-a))*(1-ease((t-b)/(c-b)))
+
+rig.animation_data_create()
+bpy.context.scene.render.fps = 50
+for clip,length in [('Idle',120),('Guard',72),('Run',32),('Punch',28),
+                    ('Hit',15),('Death',37),('Project',50)]:
+    action = bpy.data.actions.new(clip)
+    rig.animation_data.action = action
+    for frame in range(length+1):
+        t = frame/length
+        wave = sin(2*pi*t)
+        running = clip == 'Run'
+        stride = wave if running else 0
+        guard = float(clip in ['Guard','Punch','Hit'])
+        bob = wave if clip in ['Idle','Guard'] else 0
+        coil = pulse(frame,0,8,16) if clip=='Punch' else 0
+        hit = pulse(frame,8,16,28) if clip=='Punch' else 0
+        recoil = pulse(frame,0,4,15) if clip=='Hit' else 0
+        fall = ease((frame-3)/30) if clip=='Death' else 0
+        reach = ease(frame/20) if clip=='Project' else 0
+        sink = .018+.044*guard+.019*coil+.01*bob
+        if running:
+            sink = .061+.04*cos(4*pi*t)
+        pose('Pelvis',-1.51*fall,0,-.09*stride+.14*hit,
+             (.013*bob,.7*fall,-sink*(1-fall)-.96*fall))
+        torso = .14*guard+.12*stride-.46*coil+.48*hit-.38*reach
+        pose('Spine',.035+.11*guard+.19*running+.11*hit-.35*recoil,.025*bob+.14*recoil,torso)
+        pose('Head',-.07*guard-.12*running-.19*recoil,.03*bob,-.79*torso)
+        for s,tag in [(-1,'R'),(1,'L')]:
+            phase = t if s==1 else (t+.5)%1
+            # Solve the planted ankle against the descending hip.
+            z = (.058*guard*s + .033*s)*(1-fall)
+            lift = 0
+            if running:
+                z = .298*cos(2*pi*phase)
+                lift = .24*max(0,-sin(2*pi*phase))**2
+            from math import atan2,acos
+            down = 1.01-sink-lift
+            knee = acos(max(-1,min(1,(down**2+z**2-.394**2-.616**2)/(2*.394*.616))))
+            thigh = -atan2(z,down)-atan2(.616*sin(knee),.394+.616*cos(knee))
+            spread = (.079+.064*guard+.08*reach)*s
+            pose('Thigh'+tag,thigh-.35*fall,-spread)
+            pose('Shin'+tag,knee+.3*fall)
+            pose('Boot'+tag,-thigh-knee-.64*lift,spread,.08*s)
+            arm = .16-.64*guard+.73*stride*s+.21*running+.43*recoil
+            elbow = -.38-1.44*guard-.61*running
+            outward = -.19*s
+            wrist = 0
+            if s < 0:
+                arm += .61*coil-1.02*hit
+                elbow += 1.71*hit
+                outward += .36*coil
+            else:
+                arm += .48*hit-1.66*reach
+                elbow += .3*reach
+                wrist = 1.57*reach
+            pose('Arm'+tag,arm,outward-.8*s*fall,-.48*hit if s<0 else .78*reach)
+            pose('Forearm'+tag,elbow)
+            # Turn the palm normal toward the viewer while opening the fingers.
+            pose('Hand'+tag,wrist,0,pi*reach if s>0 else 0)
+            for i in range(4):
+                opening = reach if s>0 else 0
+                pose('Digit'+str(i)+tag,(-.45-guard*1.62-.37*running)*(1-opening),
+                     (i-1.5)*.21*opening)
+            pose('Thumb'+tag,-.19-.41*guard,.37*s*guard)
+    rig.animation_data.action = None
+
 out = Path(__file__).resolve().parents[1]/'assets/enemies/armored_robot.glb'
 out.parent.mkdir(exist_ok=True,parents=True)
-bpy.ops.export_scene.gltf(filepath=str(out),export_format='GLB',export_animations=False)
+bpy.ops.export_scene.gltf(filepath=str(out),export_format='GLB',export_animations=True, export_animation_mode="ACTIONS")
 print('Robot:',len(bones),'bones,',sum(len(p.vertices)-2 for p in mesh.polygons),'triangles')
