@@ -89,8 +89,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not health.hp or not event.is_pressed() or event.is_echo():
 		return
-	if event is InputEventKey and event.keycode == KEY_Q:
-		queue_move("Q")
+	if event is InputEventKey and event.keycode in [KEY_Q, KEY_R]:
+		queue_move("Q" if event.keycode == KEY_Q else "R_special")
 	elif event.is_action_pressed(&"melee_attack"):
 		queue_move("L")
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
@@ -108,8 +108,8 @@ func _dispatch() -> void:
 	if buffered_clicks.is_empty() or $Melee.remaining > 0 or $Optics.mode != "":
 		return
 	var key: String = buffered_clicks.pop_front().key
-	if key == "Q":
-		if $Optics.begin(key):
+	if key in ["Q","R_special"]:
+		if $Optics.begin(key.left(1)):
 			$Melee.chain.path = ""
 		return
 	var next: String = buffered_clicks[0].key if buffered_clicks else ""

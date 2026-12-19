@@ -4,6 +4,7 @@ extends Node3D
 @onready var skeleton: Skeleton3D = $Model/Cyclops/Skeleton3D
 var model: Node3D
 var controls: Array[Node3D] = []
+var brace := 0.0
 var touch := 0.0
 var hurt := 0.0
 var dying := false
@@ -96,6 +97,7 @@ func play_attack(windup: float) -> void:
 
 func reset_motion() -> void:
 	clips.stop()
+	brace = 0.0
 	touch = 0.0
 	hurt = 0.0
 	dying = false
@@ -119,7 +121,8 @@ func _physics_process(delta: float) -> void:
 		fall = minf(1.0, fall + delta / 0.72)
 		_pose()
 		return
-	touch = move_toward(touch, 1.0 if $"../Optics".mode == "E" else 0.0, delta * 8)
+	brace = move_toward(brace, 1.0 if $"../Optics".mode == "R" else 0.0, delta * 4)
+	touch = move_toward(touch, 1.0 if $"../Optics".mode in ["E","R"] else 0.0, delta * 8)
 	hurt = move_toward(hurt, 0.0, delta * 4.3)
 	if clips.is_playing():
 		clips.advance(delta)
@@ -156,10 +159,12 @@ func _pose() -> void:
 	# Lower the hips enough for a planted foot to reach without scaling bones.
 	var sink := 1.10 - sqrt(1.10 * 1.10 - arc * arc)
 	model.position.y = -motion * (sink + 0.022) * (1.0 - flight) - 0.085 * coil - 0.13 * sin(PI * landing)
+	model.position.y -= 0.11 * brace
 	pelvis.rotation.y = -0.12 * swing + 0.52 * twist
 	chest.position.y = 1.42 + 0.015 * sin(breath) * (1.0 - motion)
 	chest.rotation = Vector3(0.13 * run + 0.09 * sprint + (0.24 + 0.13 * power) * punch - 0.1 * coil,
 		0.19 * swing * (1.0 - guard) + twist, 0.044 * swing + side * 0.1 * coil)
+	chest.rotation.x += 0.23 * brace
 	head.rotation = Vector3(-0.65 * chest.rotation.x + 0.022 * sin(breath), -0.72 * chest.rotation.y, 0)
 	for limb in limbs:
 		var t := wrapf(phase + (0.5 if limb.side < 0 else 0.0), -contact, 1.0 - contact)

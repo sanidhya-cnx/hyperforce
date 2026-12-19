@@ -13,6 +13,13 @@ signal fired(mode: String)
 var tick := 0.0
 var held := false
 var depleted := false
+@export var ultimate_damage := 85
+@export var ultimate_force := 9.0
+@export var ultimate_radius := 1.55
+@export var ultimate_windup := 0.54
+@export var ultimate_cooldown := 30.0
+var ultimate_left := 0.0
+var light := OmniLight3D.new()
 @export var reach := 16.0
 @export var quick_damage := 45
 @export var quick_cooldown := 2.0
@@ -31,6 +38,10 @@ var sound := AudioStreamPlayer.new()
 var beam: Node3D
 
 func _ready() -> void:
+	visor.add_child(light)
+	light.light_color = Color.RED
+	light.omni_range = 5
+	light.light_energy = 0
 	visor.add_child(flare)
 	var lens := BoxMesh.new()
 	lens.size = Vector3(0.32, 0.039, 0.055)
@@ -79,11 +90,15 @@ func _nearest() -> HealthComponent:
 	return best
 
 func begin(key: String) -> bool:
-	if mode != "" or quick_left > 0 or key != "Q":
+	if mode != "" or (ultimate_left > 0 if key == "R" else quick_left > 0):
 		return false
 	mode = key
-	charge = quick_windup
-	quick_left = quick_cooldown
+	if key == "R":
+		charge = ultimate_windup
+		ultimate_left = ultimate_cooldown
+	else:
+		charge = quick_windup
+		quick_left = quick_cooldown
 	target = _nearest()
 	flare.show()
 	return true
@@ -100,10 +115,12 @@ func stop() -> void:
 		beam.queue_free()
 		beam = null
 	mode = ""
+	light.light_energy = 0
 	flare.hide()
 	target = null
 
 func _physics_process(delta: float) -> void:
+	ultimate_left = maxf(0, ultimate_left - delta)
 	quick_left = maxf(0, quick_left - delta)
 	if mode == "" and held and not depleted and player.health.hp and $"../Melee".remaining <= 0 and energy > 0:
 		mode = "E"
@@ -130,12 +147,23 @@ func _physics_process(delta: float) -> void:
 	else:
 		target = null
 	charge -= delta
-	flare.scale.y = 1 + 2 * (1 - maxf(charge,0) / quick_windup)
+	var ultimate := mode == "R"
+	var power := 1 - maxf(charge,0) / (ultimate_windup if ultimate else quick_windup)
+	flare.scale.y = 1 + 2 * power
+	light.light_energy = power * (4 if ultimate else 1)
 	if charge <= 0:
 		var direction := -global_basis.z
 		if target:
 			direction = visor.global_position.direction_to(target.global_position)
-		_cast(direction, 0.11, quick_damage, quick_force, false)
+		if ultimate:
+			# Keep a piercing shot above the floor beyond its first target.
+			if target and absf(target.global_position.y - global_position.y) < 0.6:
+				direction = -global_basis.z
+			_cast(direction, ultimate_radius, ultimate_damage, ultimate_force, true)
+			$"../HitFeedback".shake_camera(0.15)
+		else:
+			_cast(direction, 0.11, quick_damage, quick_force, false)
+		sound.pitch_scale = 0.56 if ultimate else 1.0
 		if DisplayServer.get_name() != "headless":
 			sound.play()
 		fired.emit(mode)
@@ -204,6 +232,13 @@ func _draw_beam(start: Vector3, radius: float) -> void:
 		beam.add_child(ray)
 	if mode == "E":
 		return
+	if mode == "R":
+		var flash := OmniLight3D.new()
+		beam.add_child(flash)
+		flash.light_color = Color.RED
+		flash.omni_range = 8
+		flash.light_energy = 6
+		flash.create_tween().tween_property(flash,"light_energy",0,0.25)
 	var fade := beam.create_tween()
-	fade.tween_property(beam, "scale", Vector3(0.01,0.01,1), 0.17)
+	fade.tween_property(beam, "scale", Vector3(0.01,0.01,1), 0.31 if mode == "R" else 0.17)
 	fade.tween_callback(beam.queue_free)
