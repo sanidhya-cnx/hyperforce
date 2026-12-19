@@ -52,3 +52,7 @@ Randomized entry delay between 0.8 and 1.5 seconds. Verified anticipation, leavi
 ## polish combat animations and gameplay transitions
 
 Blended outgoing skeletal poses and grounded stance, reset gaze and separated channel and melee actions. All 13 suites passed locally and with unrelated local changes excluded. Web exported and rendered in Chrome. Full visual review of every transition remains manual.
+
+### feat: generate original rigged cobalt and crimson robot with Blender
+
+Verified local GLB import, 26 bones, 10264 triangles, six surfaces and desktop render.
