@@ -6,7 +6,7 @@ func _initialize() -> void:
 	var rig = robot.find_children("*","Skeleton3D")[0]
 	var shell = robot.find_children("*","MeshInstance3D")[0]
 	assert(rig.get_bone_count() == 26)
-	assert(shell.mesh.get_surface_count() == 6 and shell.skin != null)
+	assert(shell.mesh.get_surface_count() == 7 and shell.skin != null)
 	assert(shell.mesh.get_faces().size() < 60000)
 	for bone in ["Head","ArmR","HandR","Digit3L","BootR","ShinL"]:
 		assert(rig.find_bone(bone) >= 0)

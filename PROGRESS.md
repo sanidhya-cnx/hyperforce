@@ -56,3 +56,7 @@ Blended outgoing skeletal poses and grounded stance, reset gaze and separated ch
 ### feat: generate original rigged cobalt and crimson robot with Blender
 
 Verified local GLB import, 26 bones, 10264 triangles, six surfaces and desktop render.
+
+### art: match supplied robot silhouette, brass mask and amber emitters
+
+Rebuilt armor using the supplied front view. Godot import and render passed with seven surfaces and 11056 triangles. Hidden surfaces inferred.
