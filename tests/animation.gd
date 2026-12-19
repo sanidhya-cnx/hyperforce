@@ -14,7 +14,7 @@ func run() -> void:
 	var level = load("res://main.tscn").instantiate()
 	root.add_child(level)
 	var player = level.get_node("Player")
-	var rig = player.get_node("Chiro")
+	var rig = player.get_node("Cyclops")
 	var melee = player.get_node("Melee")
 	var camera = level.get_node("CameraRig/Camera3D")
 	await frames(45)
@@ -51,7 +51,7 @@ func run() -> void:
 		await frames(1)
 		if absf(wrapf(before, -0.5, 0.5)) < 0.09:
 			assert(previous.distance_to(ankle.global_position) < 0.003)
-			assert(absf(ankle.global_position.y - 0.16 * rig.scale.x) < 0.005)
+			assert(absf(ankle.global_position.y - 0.14 * rig.scale.x) < 0.005)
 			planted += 1
 	assert(planted >= 4)
 	Input.action_release("move_up")

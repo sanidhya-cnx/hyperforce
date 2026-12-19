@@ -14,7 +14,7 @@ func test() -> void:
 	var level = load("res://main.tscn").instantiate()
 	root.add_child(level)
 	var p = level.get_node("Player")
-	var rig = p.get_node("Chiro")
+	var rig = p.get_node("Cyclops")
 	for i in 50:
 		await physics_frame
 	space(true)

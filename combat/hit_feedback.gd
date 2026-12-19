@@ -5,7 +5,7 @@ func on_hit(target: HealthComponent, _damage: int) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if not camera:
 		return
-	var heavy: bool = $"../Chiro".combo == 2
+	var heavy: bool = $"../Cyclops".combo == 2
 	var amount := 0.085 if heavy else 0.035
 	var shake := camera.create_tween()
 	for offset in [Vector2(0.6, 1), Vector2(-0.4, -0.6), Vector2(0.2, 0.25), Vector2.ZERO]:

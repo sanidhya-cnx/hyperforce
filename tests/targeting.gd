@@ -20,6 +20,7 @@ func test() -> void:
 		actor.set_physics_process(false)
 		actor.agent.avoidance_enabled = false
 	await frames(45)
+	player.position = Vector3.UP
 	first.position = Vector3(0,1,1.1)
 	second.position = Vector3(0,1,-1.4)
 	player.rotation.y = 0

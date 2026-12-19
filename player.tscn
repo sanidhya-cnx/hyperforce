@@ -2,8 +2,8 @@
 
 [ext_resource type="Script" path="res://player.gd" id="1"]
 
-[ext_resource type="PackedScene" path="res://assets/characters/chiro/Chiro_low_poly.glb" id="2"]
-[ext_resource type="Script" path="res://assets/characters/chiro/chiro_motion.gd" id="3"]
+[ext_resource type="PackedScene" path="res://assets/characters/cyclops/Cyclops.glb" id="2"]
+[ext_resource type="Script" path="res://assets/characters/cyclops/cyclops_motion.gd" id="3"]
 
 [ext_resource type="Script" path="res://combat/melee.gd" id="4"]
 
@@ -26,7 +26,7 @@ bg_color = Color(0.18, 0.23, 0.29, 1)
 bg_color = Color(0.23, 0.94, 0.66, 1)
 
 [sub_resource type="CapsuleShape3D" id="Shape"]
-radius = 0.5
+radius = 0.44
 height = 2.0
 
 [node name="Player" type="CharacterBody3D"]
@@ -37,15 +37,15 @@ script = ExtResource("1")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 shape = SubResource("Shape")
 
-[node name="Chiro" type="Node3D" parent="."]
+[node name="Cyclops" type="Node3D" parent="."]
 position = Vector3(0, -1, 0)
 rotation_degrees = Vector3(0, 180, 0)
 scale = Vector3(0.79, 0.79, 0.79)
 script = ExtResource("3")
 
-[node name="Model" parent="Chiro" instance=ExtResource("2")]
+[node name="Model" parent="Cyclops" instance=ExtResource("2")]
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="Chiro"]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Cyclops"]
 callback_mode_process = 2
 libraries = {&"": ExtResource("6")}
 
@@ -89,6 +89,6 @@ theme_override_styles/background = SubResource("Track")
 theme_override_styles/fill = SubResource("Fill")
 show_percentage = false
 
-[connection signal="attack_started" from="Melee" to="Chiro" method="play_attack"]
+[connection signal="attack_started" from="Melee" to="Cyclops" method="play_attack"]
 [connection signal="hit" from="Melee" to="HitFeedback" method="on_hit"]
-[connection signal="impact_reached" from="Melee" to="Chiro" method="sample_contact"]
+[connection signal="impact_reached" from="Melee" to="Cyclops" method="sample_contact"]

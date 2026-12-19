@@ -38,10 +38,10 @@ func test() -> void:
 		await physics_frame
 		if p.health.hp == 0:
 			break
-	assert(p.health.hp == 0 and not p.get_node("Chiro").visible)
+	assert(p.health.hp == 0 and p.get_node("Cyclops").dying)
 	await frames(155)
-	assert(p.health.hp == 100 and p.position.distance_to(Vector3.UP) < 0.1)
-	assert(p.get_node("Chiro").visible)
+	assert(p.health.hp == 100 and p.position.distance_to(Vector3(p.spawn.origin.x, 1, p.spawn.origin.z)) < 0.1)
+	assert(p.get_node("Cyclops").visible)
 	await frames(70)
 	assert(not e.returning)
 	e.position = p.position + Vector3.RIGHT

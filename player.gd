@@ -20,20 +20,19 @@ func _ready() -> void:
 func _update_hud(hp: int, maximum: int) -> void:
 	$HUD/Bar.max_value = maximum
 	$HUD/Bar.value = hp
-	$HUD/Label.text = "CHIRO   %d / %d" % [hp, maximum] if hp else "Respawning…"
+	$HUD/Label.text = "CYCLOPS   %d / %d" % [hp, maximum] if hp else "Respawning…"
 
 func _die() -> void:
 	velocity = Vector3.ZERO
 	buffered_clicks.clear()
 	$Melee.cancel()
-	$Chiro.reset_motion()
-	$Chiro.hide()
+	$Cyclops.die()
 	$CollisionShape3D.set_deferred("disabled", true)
 	await get_tree().create_timer(respawn_delay).timeout
 	global_transform = spawn
 	reset_physics_interpolation()
 	$CollisionShape3D.set_deferred("disabled", false)
-	$Chiro.show()
+	$Cyclops.reset_motion()
 	health.restore()
 
 func _physics_process(delta: float) -> void:
