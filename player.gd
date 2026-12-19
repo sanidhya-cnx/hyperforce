@@ -26,6 +26,7 @@ func _die() -> void:
 	velocity = Vector3.ZERO
 	buffered_clicks.clear()
 	$Melee.cancel()
+	$Optics.stop()
 	$Cyclops.die()
 	$CollisionShape3D.set_deferred("disabled", true)
 	await get_tree().create_timer(respawn_delay).timeout
@@ -82,7 +83,9 @@ func _physics_process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not health.hp or not event.is_pressed() or event.is_echo():
 		return
-	if event.is_action_pressed(&"melee_attack"):
+	if event is InputEventKey and event.keycode == KEY_Q:
+		queue_move("Q")
+	elif event.is_action_pressed(&"melee_attack"):
 		queue_move("L")
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
 		queue_move("A" if not is_on_floor() or Input.is_action_pressed("jump") else "R")
@@ -96,8 +99,12 @@ func queue_move(key: String) -> void:
 	_dispatch()
 
 func _dispatch() -> void:
-	if buffered_clicks.is_empty() or $Melee.remaining > 0:
+	if buffered_clicks.is_empty() or $Melee.remaining > 0 or $Optics.mode != "":
 		return
 	var key: String = buffered_clicks.pop_front().key
+	if key == "Q":
+		if $Optics.begin(key):
+			$Melee.chain.path = ""
+		return
 	var next: String = buffered_clicks[0].key if buffered_clicks else ""
 	$Melee.try_attack(key, next)

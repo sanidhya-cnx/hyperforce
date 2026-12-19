@@ -1,0 +1,161 @@
+extends Node3D
+
+signal hit(target: HealthComponent, damage: int)
+signal fired(mode: String)
+
+@export var reach := 16.0
+@export var quick_damage := 45
+@export var quick_cooldown := 2.0
+@export var quick_windup := 0.12
+@export var quick_force := 5.0
+@onready var player = get_parent()
+@onready var rig = $"../Cyclops"
+@onready var visor: Marker3D = rig.find_child("VisorBeamOrigin", true, false)
+var mode := ""
+var charge := 0.0
+var quick_left := 0.0
+var target: HealthComponent
+var endpoint := Vector3.ZERO
+var flare := MeshInstance3D.new()
+var sound := AudioStreamPlayer.new()
+var beam: Node3D
+
+func _ready() -> void:
+	visor.add_child(flare)
+	var lens := BoxMesh.new()
+	lens.size = Vector3(0.32, 0.039, 0.055)
+	lens.material = _red(Color(1, 0.025, 0.01))
+	flare.mesh = lens
+	flare.hide()
+	add_child(sound)
+	var clip := AudioStreamWAV.new()
+	clip.mix_rate = 22050
+	var samples := PackedByteArray()
+	for i in 4800:
+		var t := i / 4800.0
+		samples.append(int(128 + 55 * sin(TAU * (210 - 95*t) * t) * (1-t)**2))
+	clip.data = samples
+	sound.stream = clip
+
+func _red(color: Color) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = color
+	mat.emission_enabled = true
+	mat.emission = Color(0.45,0,0)
+	if color.a < 1:
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return mat
+
+func _wall(start: Vector3, end: Vector3, body: CollisionObject3D = null) -> Dictionary:
+	var ray := PhysicsRayQueryParameters3D.create(start, end, 1)
+	if body:
+		ray.exclude = [body.get_rid()]
+	return get_world_3d().direct_space_state.intersect_ray(ray)
+
+func _valid(h: HealthComponent) -> bool:
+	return h.hp > 0 and h.team != player.health.team and h.get_world_3d() == get_world_3d()
+
+func _nearest() -> HealthComponent:
+	var best: HealthComponent
+	var distance := reach
+	for h: HealthComponent in get_tree().get_nodes_in_group("damage_targets"):
+		if not _valid(h) or not h.get_parent() is CharacterBody3D:
+			continue
+		var d := visor.global_position.distance_to(h.global_position)
+		if d < distance and _wall(visor.global_position, h.global_position).is_empty():
+			best = h
+			distance = d
+	return best
+
+func begin(key: String) -> bool:
+	if mode != "" or quick_left > 0 or key != "Q":
+		return false
+	mode = key
+	charge = quick_windup
+	quick_left = quick_cooldown
+	target = _nearest()
+	flare.show()
+	return true
+
+func stop() -> void:
+	mode = ""
+	flare.hide()
+	target = null
+
+func _physics_process(delta: float) -> void:
+	quick_left = maxf(0, quick_left - delta)
+	if mode == "":
+		return
+	if is_instance_valid(target) and _valid(target):
+		var offset: Vector3 = target.global_position - player.global_position
+		player.rotation.y = lerp_angle(player.rotation.y, atan2(-offset.x,-offset.z), minf(1,delta/maxf(charge,delta)))
+	else:
+		target = null
+	charge -= delta
+	flare.scale.y = 1 + 2 * (1 - maxf(charge,0) / quick_windup)
+	if charge <= 0:
+		var direction := -global_basis.z
+		if target:
+			direction = visor.global_position.direction_to(target.global_position)
+		_cast(direction, 0.11, quick_damage, quick_force, false)
+		if DisplayServer.get_name() != "headless":
+			sound.play()
+		fired.emit(mode)
+		stop()
+
+func _cast(direction: Vector3, radius: float, damage: int, force: float, pierce: bool) -> void:
+	var start := visor.global_position
+	var wall := _wall(start, start + direction * reach)
+	endpoint = wall.get("position", start + direction * reach)
+	var length := start.distance_to(endpoint)
+	var victims: Array[HealthComponent] = []
+	for h: HealthComponent in get_tree().get_nodes_in_group("damage_targets"):
+		if not _valid(h):
+			continue
+		var center := h.global_position
+		var along := direction.dot(center - start)
+		var point := start + direction * along
+		var gap := point - center
+		gap.y -= clampf(gap.y, -0.59, 0.59)
+		var dummy: bool = wall.get("collider") == h.get_parent()
+		if not dummy and (along < 0 or along > length or gap.length() > radius + 0.39):
+			continue
+		if not _wall(start, center, h.get_parent()).is_empty():
+			continue
+		if not pierce:
+			if dummy and length < start.distance_to(endpoint) - 0.001:
+				continue
+			victims.clear()
+			length = minf(length, along)
+		victims.append(h)
+	endpoint = start + direction * length
+	_draw_beam(start, radius)
+	for h in victims:
+		var dealt := mini(h.hp, damage)
+		h.take_damage(damage, "optic", direction.slide(Vector3.UP).normalized() * force)
+		hit.emit(h, dealt)
+		$"../HitFeedback".burst_at(h.global_position, true, Color.RED)
+	if not wall.is_empty() and victims.is_empty():
+		$"../HitFeedback".burst_at(endpoint, false, Color.RED)
+
+func _draw_beam(start: Vector3, radius: float) -> void:
+	if start.distance_squared_to(endpoint) < 0.0001:
+		return
+	beam = Node3D.new()
+	add_child(beam)
+	beam.top_level = true
+	beam.global_position = (start + endpoint) / 2
+	beam.look_at(endpoint)
+	for size in [1.7, 1.0, 0.42]:
+		var ray := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3.ONE
+		mesh.material = _red(Color(1,0,0,0.25) if size > 1 else (Color.RED if size == 1 else Color(1,0.65,0.53)))
+		ray.mesh = mesh
+		ray.scale = Vector3(radius * size * 2, radius * size, start.distance_to(endpoint))
+		ray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		beam.add_child(ray)
+	var fade := beam.create_tween()
+	fade.tween_property(beam, "scale", Vector3(0.01,0.01,1), 0.17)
+	fade.tween_callback(beam.queue_free)

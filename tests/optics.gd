@@ -1,0 +1,34 @@
+extends SceneTree
+
+func _initialize() -> void:
+	test.call_deferred()
+
+func frames(count: int) -> void:
+	for i in count:
+		await physics_frame
+
+func test() -> void:
+	var level = load("res://main.tscn").instantiate()
+	root.add_child(level)
+	var p = level.get_node("Player")
+	var o = p.get_node("Optics")
+	var e = level.get_node("Enemy")
+	e.set_physics_process(false)
+	e.agent.avoidance_enabled = false
+	await frames(35)
+	e.position = Vector3(0,1,5)
+	p.rotation.y = 0
+	p.queue_move("Q")
+	assert(o.target == e.health)
+	await frames(10)
+	assert(e.health.hp == 55 and e.push.z > 0 and not o.begin("Q"))
+	await frames(112)
+	p.position = Vector3(6,1,-5)
+	e.position = Vector3(8,1,-5)
+	p.rotation.y = -PI/2
+	await frames(3)
+	assert(o.begin("Q") and o.target == null)
+	await frames(12)
+	assert(e.health.hp == 55 and o.endpoint.x < 7.1)
+	print("Optics PASS")
+	quit()
