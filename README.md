@@ -20,6 +20,8 @@ Finishers deal 30 damage instead of 20 and push harder. Q and R can be buffered 
 
 Q and R aim at visible mobile enemies within 16 units. Face the training dummy manually. Walls block beam damage. The HUD counts successful hits, including individual beam ticks, with a 1.6-second inactivity reset.
 
+Cyclops raises his guard within five units of a living enemy and relaxes two seconds after the last one leaves. Enemies wait 0.8–1.5 seconds on entering melee range, then draw back their fist. Step away or stun them during the windup to cancel the hit.
+
 ## Tuning and testing
 
 In player.tscn, inspect Player for the buffer duration, Melee for reach, force and timing, Melee/Combo for paths and timeout, Optics for ability settings and HUD for the hit counter. Enemy recovery settings are on the enemy root. The rig layers procedural bone rotations over AnimationPlayer timing tracks. The GLB remains unchanged.

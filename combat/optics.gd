@@ -127,6 +127,7 @@ func _physics_process(delta: float) -> void:
 	ultimate_left = maxf(0, ultimate_left - delta)
 	quick_left = maxf(0, quick_left - delta)
 	if mode == "" and held and not depleted and player.health.hp and $"../Melee".remaining <= 0 and energy > 0:
+		$"../Melee".chain.timeout = 0
 		mode = "E"
 		flare.show()
 		flare.scale.y = 1.8
@@ -233,8 +234,11 @@ func _cast(direction: Vector3, radius: float, damage: int, force: float, pierce:
 
 func _draw_beam(start: Vector3, radius: float) -> void:
 	if start.distance_squared_to(endpoint) < 0.0001:
+		if mode == "E" and is_instance_valid(beam):
+			beam.hide()
 		return
 	if mode == "E" and is_instance_valid(beam):
+		beam.show()
 		beam.global_position = (start + endpoint) / 2
 		beam.look_at(endpoint)
 		for ray in beam.get_children():

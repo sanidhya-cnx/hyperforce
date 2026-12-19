@@ -92,13 +92,25 @@ func die() -> void:
 const CONTACT := 0.14
 const STRIKES := [&"right", &"left", &"finish"]
 
+var previous_pose: Array[Quaternion] = []
+var blend_time := 0.0
+var grounded := 1.0
+
 func play_attack(windup: float) -> void:
+	# Blend the outgoing limb pose as well as the AnimationPlayer curves.
+	previous_pose.clear()
+	for joint in controls:
+		previous_pose.append(joint.quaternion)
+	blend_time = minf(0.06, windup * 0.5)
 	combo = chain.step
 	clips.play(STRIKES[2 if chain.finishing else combo % 2], 0.045, CONTACT / windup)
 	clips.advance(0.0)
 
 func reset_motion() -> void:
 	clips.stop()
+	blend_time = 0.0
+	gaze = Vector2.ZERO
+	look_offset = Vector2.ZERO
 	fighting = 0
 	alert = 0
 	brace = 0.0
@@ -125,6 +137,8 @@ func _physics_process(delta: float) -> void:
 		fall = minf(1.0, fall + delta / 0.72)
 		_pose()
 		return
+	blend_time = maxf(0, blend_time - delta)
+	grounded = move_toward(grounded, 1.0 if player.is_on_floor() else 0.0, delta * 9)
 	brace = move_toward(brace, 1.0 if $"../Optics".mode == "R" else 0.0, delta * 4)
 	touch = move_toward(touch, 1.0 if $"../Optics".mode in ["E","R"] else 0.0, delta * 8)
 	gaze = gaze.move_toward(look_offset, delta * 4.0)
@@ -172,7 +186,8 @@ var idle := 0.0
 
 func _pose() -> void:
 	idle = (1.0 - motion) * (1.0 - guard) * (1.0 - maxf(touch, brace))
-	if dying or airtime > 0:
+	idle *= grounded
+	if dying:
 		idle = 0
 	var shift := sin(breath * 0.5) * idle
 	model.position.x = 0.018 * shift
@@ -226,6 +241,8 @@ func _pose() -> void:
 			limb.knee.rotation.x += sin(PI * fall) * 0.88
 			limb.shoulder.rotate_z(limb.side * collapse * 0.43)
 	for i in controls.size():
+		if blend_time > 0:
+			controls[i].quaternion = controls[i].quaternion.slerp(previous_pose[i], smoothstep(0,0.06,blend_time))
 		skeleton.set_bone_pose_position(i, controls[i].position)
 		skeleton.set_bone_pose_rotation(i, controls[i].quaternion)
 
@@ -281,6 +298,7 @@ func _arm(limb: Limb, stride: float, striking: bool) -> void:
 
 func sample_contact() -> void:
 	# Land exactly on the key even when windup falls between physics ticks.
+	blend_time = 0.0
 	clips.seek(CONTACT, true)
 	_pose()
 

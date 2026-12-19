@@ -48,3 +48,7 @@ Widened ultimate and reduced cooldown to ten seconds. Verified one damage event 
 ## introduce enemy attack anticipation and initial delay
 
 Randomized entry delay between 0.8 and 1.5 seconds. Verified anticipation, leaving range, stun cancellation, normal subsequent hits, AI and waves.
+
+## polish combat animations and gameplay transitions
+
+Blended outgoing skeletal poses and grounded stance, reset gaze and separated channel and melee actions. All 13 suites passed locally and with unrelated local changes excluded. Web exported and rendered in Chrome. Full visual review of every transition remains manual.
