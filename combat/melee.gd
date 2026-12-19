@@ -48,8 +48,9 @@ func _strike() -> void:
 		var force := kick_push if kick else punch_push
 		if chain and chain.step == 2:
 			force = finisher_push
+		var dealt := mini(closest.hp, damage)
 		closest.take_damage(damage, "kick" if kick else "punch", -global_basis.z * force)
-		hit.emit(closest, damage)
+		hit.emit(closest, dealt)
 
 # Only mobile opponents pull aim. The dummy remains a directional fallback.
 func nearest(require_facing: bool) -> HealthComponent:
