@@ -27,6 +27,11 @@ func _ready() -> void:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.add_theme_font_size_override("font_size",14)
 		slots.append(label)
+		# Use geometry because the Web fallback font lacks symbol glyphs.
+		var icon := Control.new()
+		icon.position = label.position + Vector2(35,12)
+		add_child(icon)
+		icon.draw.connect(_draw_icon.bind(icon,i))
 	add_child(count)
 	count.position = Vector2(30,142)
 	count.add_theme_font_size_override("font_size",22)
@@ -45,9 +50,9 @@ func _process(delta: float) -> void:
 	if timeout <= 0 and counter:
 		reset()
 	energy.value = optics.energy
-	_slot(0, "Q  ➜", optics.quick_left)
-	_slot(1, "E  ≡", 0, "%d%%" % roundi(energy.ratio * 100))
-	_slot(2, "R  ◆", optics.ultimate_left)
+	_slot(0, "Q      ", optics.quick_left)
+	_slot(1, "E      ", 0, "%d%%" % roundi(energy.ratio * 100))
+	_slot(2, "R      ", optics.ultimate_left)
 
 func _slot(index: int, title: String, left: float, ready_text := "Ready") -> void:
 	slots[index].text = title + "\n" + ("%.1fs" % left if left > 0 else ready_text)
@@ -71,3 +76,17 @@ func record(target: HealthComponent, amount: int) -> void:
 	tween.tween_property(number,"position:y",number.position.y + 1.2,0.57)
 	tween.tween_property(number,"modulate:a",0.0,0.28).set_delay(0.29)
 	tween.chain().tween_callback(number.queue_free)
+
+func _draw_icon(icon: Control, index: int) -> void:
+	var red := Color("ff686b")
+	match index:
+		0:
+			icon.draw_colored_polygon(PackedVector2Array([Vector2(-7,-1),Vector2(1,-1),
+				Vector2(1,-5),Vector2(8,0),Vector2(1,5),Vector2(1,1),Vector2(-7,1)]),red)
+		1:
+			for y in [-4,0,4]:
+				icon.draw_line(Vector2(-6,y),Vector2(7,y),red,2)
+		2:
+			icon.draw_colored_polygon(PackedVector2Array([Vector2(-7,0),Vector2(0,-6),
+				Vector2(7,0),Vector2(0,6)]),red)
+			icon.draw_circle(Vector2.ZERO,2,Color.WHITE)
