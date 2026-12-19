@@ -17,8 +17,7 @@ var punch := 0.0
 var coil := 0.0
 var guard := 0.0
 var combo := -1
-@export_range(0.3, 3.0) var combo_reset := 0.95
-var combo_timeout := 0.0
+@onready var chain = $"../Melee/Combo"
 var pelvis: Node3D
 @onready var clips: AnimationPlayer = $AnimationPlayer
 var phase := 0.0
@@ -90,8 +89,7 @@ const CONTACT := 0.14
 const STRIKES := [&"right", &"left", &"finish"]
 
 func play_attack(windup: float) -> void:
-	combo = (combo + 1) % 3 if combo_timeout > 0.0 else 0
-	combo_timeout = combo_reset
+	combo = chain.step
 	clips.play(STRIKES[combo], 0.045, CONTACT / windup)
 	clips.advance(0.0)
 
@@ -102,7 +100,7 @@ func reset_motion() -> void:
 	fall = 0.0
 	sprint = 0.0
 	full_speed_time = 0.0
-	combo_timeout = 0.0
+	combo = -1
 	punch = 0.0
 	guard = 0.0
 	coil = 0.0
@@ -122,7 +120,7 @@ func _physics_process(delta: float) -> void:
 	hurt = move_toward(hurt, 0.0, delta * 4.3)
 	if clips.is_playing():
 		clips.advance(delta)
-	combo_timeout -= delta
+
 	if player.is_on_floor():
 		if airtime > 0.1:
 			landing = 1.0
@@ -145,7 +143,7 @@ func _cycle_length() -> float:
 
 func _pose() -> void:
 	var swing := sin(phase * TAU) * motion
-	var side := 1.0 if combo == 1 else -1.0
+	var side := 1.0 if chain.move in ["cross", "left_jab", "hook", "side", "knee"] else -1.0
 	var power := 1.0 if combo == 2 else 0.0
 	var twist := side * (0.46 * coil - (0.48 + power * 0.24) * punch)
 	var contact := lerpf(0.225, 0.133, run)
@@ -171,6 +169,7 @@ func _pose() -> void:
 			limb.ankle.rotation.x -= 0.24 * tuck
 			limb.shoulder.rotate_z(0.48 * limb.side * tuck * (1.0 - guard))
 
+	_strike_pose(side)
 	var recoil := sin(hurt * PI)
 	chest.rotation.x -= recoil * 0.28
 	chest.rotation.z += recoil * 0.12
@@ -216,11 +215,18 @@ func _arm(limb: Limb, stride: float, striking: bool) -> void:
 	var ready_arm := Basis(Vector3.RIGHT, ready_angle) * Basis(Vector3.BACK, -limb.side * 1.25)
 	shoulder = shoulder.slerp(ready_arm, guard)
 	bend = lerpf(bend, 1.43, guard)
-	if striking:
+	if striking and chain.move in ["jab", "left_jab", "cross", "uppercut", "hook"]:
 		# Counter the torso twist so the extended glove still travels forward.
 		var extended := chest.basis.inverse() * Basis(Vector3.UP, -limb.side * 1.78)
+		var flex := 0.12
+		if chain.move == "uppercut":
+			extended = chest.basis.inverse() * Basis(Vector3.RIGHT, -0.32) * Basis(Vector3.UP, -limb.side * 1.32)
+			flex = 0.76
+		elif chain.move == "hook":
+			extended = chest.basis.inverse() * Basis(Vector3.UP, -limb.side * (0.62 + punch * 0.68))
+			flex = 1.28
 		shoulder = shoulder.slerp(extended, punch)
-		bend = lerpf(bend, 0.12, punch)
+		bend = lerpf(bend, flex, punch)
 	limb.shoulder.basis = shoulder
 	limb.elbow.rotation.y = -limb.side * bend
 
@@ -228,3 +234,38 @@ func sample_contact() -> void:
 	# Land exactly on the key even when windup falls between physics ticks.
 	clips.seek(CONTACT, true)
 	_pose()
+
+func _strike_pose(side: float) -> void:
+	var move: String = chain.move
+	model.rotation.y = 0
+	for limb in limbs:
+		limb.hip.rotation.z = 0
+		limb.hip.rotation.y = 0
+	if move == "uppercut":
+		model.position.y -= 0.06 * coil
+		chest.rotation.x -= 0.46 * punch
+	if move == "hook":
+		chest.rotation.y -= side * 0.38 * punch
+	if move not in ["front","side","spin","roundhouse","heavy","knee","aerial"] or guard <= 0:
+		return
+	var leg := limbs[0 if side < 0 else 1]
+	var chamber := minf(1.0, coil + punch)
+	var sweep := move in ["roundhouse","spin","side","heavy"]
+	var lift := 1.86 if sweep else 1.62
+	if move == "aerial":
+		lift = 0.89
+	if move == "spin":
+		model.rotation.y = TAU * smoothstep(0, CONTACT, clips.current_animation_position)
+	chest.rotation.x -= 0.65 * punch
+	chest.rotation.z += side * 0.27 * chamber
+	pelvis.rotation.y = side * chamber * (0.55 if sweep else 0.14)
+	leg.hip.rotation.y = -pelvis.rotation.y * punch
+	if move == "roundhouse":
+		leg.hip.rotation.y += side * 0.88 * chamber * (1.0 - punch)
+	if move == "heavy":
+		chest.rotation.z += side * 0.21 * punch
+		lift += 0.18
+	leg.hip.rotation.x = lerpf(leg.hip.rotation.x, -lerpf(1.25, lift, punch), chamber)
+	leg.hip.rotation.z = side * (0.65 if sweep else 0.14) * chamber * (1.0 - punch)
+	leg.knee.rotation.x = lerpf(leg.knee.rotation.x, lerpf(1.94, 1.86 if move == "knee" else 0.15, punch), chamber)
+	leg.ankle.rotation.x = lerpf(leg.ankle.rotation.x, -0.18, chamber)

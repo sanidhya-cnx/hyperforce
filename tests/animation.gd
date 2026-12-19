@@ -24,7 +24,8 @@ func run() -> void:
 		assert(rig.punch > 0.99)
 		var hand = rig.limbs[1 if rig.combo == 1 else 0].elbow
 		var glove = rig.model.to_local(hand.to_global(Vector3(0.28 * signf(hand.position.x), 0, 0)))
-		assert(glove.z > 0.65)
+		if rig.combo == 2: assert(glove.y > 2.2)
+		assert(glove.z > (0.60 if rig.combo == 2 else 0.65))
 		impacts.append(rig.combo)
 	)
 	for i in 3:

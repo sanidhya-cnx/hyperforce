@@ -6,7 +6,7 @@ extends CharacterBody3D
 @export var turn_speed := 12.0
 
 @export_range(0.1, 1.0) var buffer_seconds := 0.7
-var buffered_clicks: Array[float] = []
+var buffered_clicks: Array[Dictionary] = []
 
 @export var respawn_delay := 2.0
 @onready var spawn := global_transform
@@ -42,11 +42,10 @@ func _physics_process(delta: float) -> void:
 		health.take_damage(health.hp)
 		return
 	for i in range(buffered_clicks.size() - 1, -1, -1):
-		buffered_clicks[i] -= delta
-		if buffered_clicks[i] <= 0:
+		buffered_clicks[i].time -= delta
+		if buffered_clicks[i].time <= 0:
 			buffered_clicks.remove_at(i)
-	if not buffered_clicks.is_empty() and $Melee.try_attack():
-		buffered_clicks.pop_front()
+	_dispatch()
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var camera_basis := get_viewport().get_camera_3d().global_basis
 	var right := camera_basis.x
@@ -81,6 +80,24 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if health.hp > 0 and event.is_action_pressed(&"melee_attack"):
-		if buffered_clicks.size() < 2 and not $Melee.try_attack():
-			buffered_clicks.append(buffer_seconds)
+	if not health.hp or not event.is_pressed() or event.is_echo():
+		return
+	if event.is_action_pressed(&"melee_attack"):
+		queue_move("L")
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		queue_move("A" if not is_on_floor() or Input.is_action_pressed("jump") else "R")
+
+func queue_move(key: String) -> void:
+	if buffered_clicks.size() >= 2:
+		return
+	if buffered_clicks.is_empty() and $Melee.impact_in > 0:
+		$Melee.chain.preview(key)
+	buffered_clicks.append({"key":key, "time":buffer_seconds})
+	_dispatch()
+
+func _dispatch() -> void:
+	if buffered_clicks.is_empty() or $Melee.remaining > 0:
+		return
+	var key: String = buffered_clicks.pop_front().key
+	var next: String = buffered_clicks[0].key if buffered_clicks else ""
+	$Melee.try_attack(key, next)

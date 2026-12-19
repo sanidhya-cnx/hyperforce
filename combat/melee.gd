@@ -17,9 +17,13 @@ var remaining := 0.0
 var impact_in := 0.0
 
 # Input and character-specific animation stay outside the combat component.
-func try_attack() -> bool:
+@onready var chain = get_node_or_null("Combo")
+
+func try_attack(key := "L", next := "") -> bool:
 	if remaining > 0.0:
 		return false
+	if chain:
+		chain.select(key, next)
 	remaining = maxf(cooldown, windup)
 	impact_in = windup
 	attack_started.emit(windup)
@@ -75,5 +79,7 @@ func clear_path(target: HealthComponent) -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 func cancel() -> void:
+	if chain:
+		chain.path = ""
 	impact_in = 0.0
 	remaining = 0.0

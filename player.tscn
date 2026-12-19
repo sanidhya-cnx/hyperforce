@@ -12,6 +12,7 @@
 [ext_resource type="AnimationLibrary" path="res://assets/characters/chiro/strikes.tres" id="6"]
 [ext_resource type="Script" path="res://combat/hit_feedback.gd" id="7"]
 
+[ext_resource type="Script" path="res://combat/combo.gd" id="8"]
 [sub_resource type="StyleBoxFlat" id="Panel"]
 bg_color = Color(0.045, 0.07, 0.12, 0.92)
 corner_radius_top_left = 8
@@ -57,6 +58,8 @@ script = ExtResource("4")
 cooldown = 0.30
 auto_target = true
 
+[node name="Combo" type="Node" parent="Melee"]
+script = ExtResource("8")
 [node name="Health" type="Node3D" parent="." groups=["player_targets"]]
 script = ExtResource("5")
 team = 0
