@@ -33,6 +33,7 @@ func test() -> void:
 	await frames(7)
 	assert(player.velocity.y > 0 and player.get_node("Melee").chain.move == "aerial")
 	await frames(78)
+	level.get_node("Enemy").position = Vector3(22,1,0)
 	key(KEY_E,true)
 	Input.action_press("move_right")
 	await frames(15)

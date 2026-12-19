@@ -11,6 +11,7 @@ signal fired(mode: String)
 @export_range(0.05,1.0) var tick_interval := 0.2
 @onready var energy := energy_max
 var tick := 0.0
+@export var tracking_speed := 11.0
 var held := false
 var depleted := false
 @export var ultimate_damage := 85
@@ -131,7 +132,7 @@ func _physics_process(delta: float) -> void:
 	if mode == "E":
 		energy = maxf(0, energy - drain * delta)
 		tick -= delta
-		_cast(-global_basis.z, 0.19, tick_damage if tick <= 0 else 0, 0.3, true)
+		_cast(_track(delta), 0.19, tick_damage if tick <= 0 else 0, 0.3, true)
 		if tick <= 0:
 			tick += tick_interval
 		if energy <= 0:
@@ -168,6 +169,25 @@ func _physics_process(delta: float) -> void:
 			sound.play()
 		fired.emit(mode)
 		stop()
+
+func _track(delta: float) -> Vector3:
+	if not is_instance_valid(target) or not _valid(target) or visor.global_position.distance_to(target.global_position) > reach or not _wall(visor.global_position, target.global_position).is_empty():
+		target = _nearest()
+	if not target:
+		return -global_basis.z
+	var offset: Vector3 = target.global_position - global_position
+	var heading := atan2(-offset.x, -offset.z)
+	player.rotation.y = rotate_toward(player.rotation.y, heading, tracking_speed * delta)
+	var aim := target.global_position + Vector3.UP * 0.58
+	var direction := visor.global_position.direction_to(aim)
+	var yaw := wrapf(atan2(-direction.x, -direction.z) - float(player.rotation.y), -PI, PI)
+	var pitch := asin(clampf(direction.y, -1, 1))
+	rig.look_offset = Vector2(clampf(yaw,-0.38,0.38), clampf(-pitch,-0.3,0.3))
+	# Sweep the same ray for rendering and damage as the body turns.
+	var forward := -global_basis.z
+	if absf(yaw) > 0.38:
+		return forward.rotated(Vector3.UP, signf(yaw)*0.38) * cos(pitch) + Vector3.UP * sin(pitch)
+	return direction
 
 func _cast(direction: Vector3, radius: float, damage: int, force: float, pierce: bool) -> void:
 	var start := visor.global_position

@@ -36,3 +36,7 @@ Nearby mobile opponents raise the guard. Tested wrist height, knee flexion, two-
 ## implement single-button punch and kick combos
 
 Cycled five sequences, added three buffered slots and 30-damage finishers. Tested all paths, wraparound, dummy HP, attack contacts, aerial left click and Q chaining.
+
+## improve continuous optic beam targeting
+
+Added visible target locking, bounded turns and head tracking. Tested tracking movement, death retarget, range and wall loss, directional fallback, piercing damage and release.

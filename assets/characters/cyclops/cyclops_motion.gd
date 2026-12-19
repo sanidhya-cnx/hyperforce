@@ -5,6 +5,8 @@ extends Node3D
 var model: Node3D
 var controls: Array[Node3D] = []
 var brace := 0.0
+var look_offset := Vector2.ZERO
+var gaze := Vector2.ZERO
 var touch := 0.0
 var hurt := 0.0
 var dying := false
@@ -125,6 +127,8 @@ func _physics_process(delta: float) -> void:
 		return
 	brace = move_toward(brace, 1.0 if $"../Optics".mode == "R" else 0.0, delta * 4)
 	touch = move_toward(touch, 1.0 if $"../Optics".mode in ["E","R"] else 0.0, delta * 8)
+	gaze = gaze.move_toward(look_offset, delta * 4.0)
+	look_offset = Vector2.ZERO
 	_stance(delta)
 	hurt = move_toward(hurt, 0.0, delta * 4.3)
 	if clips.is_playing():
@@ -205,6 +209,7 @@ func _pose() -> void:
 			limb.ankle.rotation.x -= 0.24 * tuck
 			limb.shoulder.rotate_z(0.48 * limb.side * tuck * (1.0 - guard))
 
+	head.rotation += Vector3(gaze.y, gaze.x, 0)
 	_strike_pose(side)
 	if touch > 0:
 		_touch_visor()

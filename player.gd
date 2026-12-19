@@ -78,7 +78,7 @@ func _physics_process(delta: float) -> void:
 			var heading := atan2(-toward.x, -toward.z)
 			# Close the remaining angle over the remaining windup, even for a 180° turn.
 			rotation.y = lerp_angle(rotation.y, heading, minf(1.0, delta / $Melee.impact_in))
-	elif not direction.is_zero_approx():
+	elif not direction.is_zero_approx() and not ($Optics.mode == "E" and is_instance_valid($Optics.target)):
 		var heading := atan2(-direction.x, -direction.z)
 		rotation.y = rotate_toward(rotation.y, heading, turn_speed * delta)
 	move_and_slide()
