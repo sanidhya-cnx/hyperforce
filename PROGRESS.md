@@ -28,3 +28,7 @@ All nine Godot suites passed locally. The Compatibility Web build displayed Cycl
 ## improve Cyclops relaxed idle animation
 
 Added relaxed knees, wider stance, shoulder drift and weight transfer. Animation, rig and jump suites passed.
+
+## implement automatic combat fighting stance
+
+Nearby mobile opponents raise the guard. Tested wrist height, knee flexion, two-second grace and return to idle. Animation regression passed.

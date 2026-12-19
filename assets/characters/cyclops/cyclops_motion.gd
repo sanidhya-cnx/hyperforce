@@ -97,6 +97,8 @@ func play_attack(windup: float) -> void:
 
 func reset_motion() -> void:
 	clips.stop()
+	fighting = 0
+	alert = 0
 	brace = 0.0
 	touch = 0.0
 	hurt = 0.0
@@ -123,6 +125,7 @@ func _physics_process(delta: float) -> void:
 		return
 	brace = move_toward(brace, 1.0 if $"../Optics".mode == "R" else 0.0, delta * 4)
 	touch = move_toward(touch, 1.0 if $"../Optics".mode in ["E","R"] else 0.0, delta * 8)
+	_stance(delta)
 	hurt = move_toward(hurt, 0.0, delta * 4.3)
 	if clips.is_playing():
 		clips.advance(delta)
@@ -147,6 +150,20 @@ func _physics_process(delta: float) -> void:
 func _cycle_length() -> float:
 	return lerpf(1.96, 2.86, run) + 0.36 * sprint
 
+@export var combat_radius := 5.0
+@export var stance_delay := 2.0
+var fighting := 0.0
+var alert := 0.0
+
+func _stance(delta: float) -> void:
+	alert = maxf(0, alert - delta)
+	for h: HealthComponent in get_tree().get_nodes_in_group("damage_targets"):
+		if h.hp and h.team != player.health.team and h.get_parent() is CharacterBody3D and h.get_world_3d() == get_world_3d():
+			if global_position.distance_to(h.global_position) <= combat_radius:
+				alert = stance_delay
+				break
+	fighting = move_toward(fighting, 1.0 if alert > 0 else 0.0, delta * 4)
+
 var idle := 0.0
 
 func _pose() -> void:
@@ -166,12 +183,14 @@ func _pose() -> void:
 	# Lower the hips enough for a planted foot to reach without scaling bones.
 	var sink := 1.10 - sqrt(1.10 * 1.10 - arc * arc)
 	model.position.y = -motion * (sink + 0.022) * (1.0 - flight) - 0.085 * coil - 0.13 * sin(PI * landing)
-	model.position.y -= 0.018 * idle
+	model.position.y -= (0.018 + fighting * (0.062 + 0.008*sin(breath*2))) * idle
 	model.position.y -= 0.11 * brace
 	pelvis.rotation.y = -0.12 * swing + 0.52 * twist
 	chest.position.y = 1.42 + 0.015 * sin(breath) * (1.0 - motion)
 	chest.rotation = Vector3(0.13 * run + 0.09 * sprint + (0.24 + 0.13 * power) * punch - 0.1 * coil,
 		0.19 * swing * (1.0 - guard) + twist, 0.044 * swing + side * 0.1 * coil)
+	chest.rotation.y += fighting * idle * (0.29 + 0.042*sin(breath))
+	chest.rotation.x += fighting * idle * 0.13
 	chest.rotation.z -= 0.028 * shift
 	chest.rotation.x += 0.23 * brace
 	head.rotation = Vector3(-0.65 * chest.rotation.x + 0.022 * sin(breath), -0.72 * chest.rotation.y, 0)
@@ -232,6 +251,10 @@ func _arm(limb: Limb, stride: float, striking: bool) -> void:
 	var shoulder := Basis(Vector3.RIGHT, swing) * Basis(Vector3.BACK, drop)
 	shoulder = shoulder.slerp(Basis(Vector3.RIGHT, 0.13 + limb.side * 0.055) * Basis(Vector3.BACK, -limb.side * (1.28 + 0.025*sin(breath))), idle)
 	bend += 0.23 * idle
+	var defense := fighting * idle
+	var raised := Basis(Vector3.RIGHT, -0.71 + 0.13*limb.side) * Basis(Vector3.BACK, -1.35*limb.side)
+	shoulder = shoulder.slerp(raised, defense)
+	bend = lerpf(bend, 1.72, defense)
 	var ready_angle := 0.54 * coil if striking else -0.36
 	var ready_arm := Basis(Vector3.RIGHT, ready_angle) * Basis(Vector3.BACK, -limb.side * 1.25)
 	shoulder = shoulder.slerp(ready_arm, guard)
