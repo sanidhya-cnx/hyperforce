@@ -5,7 +5,7 @@ extends CharacterBody3D
 @export var acceleration := 90.0
 @export var turn_speed := 12.0
 
-@export_range(0.1, 1.0) var buffer_seconds := 0.7
+@export_range(0.1, 1.0) var buffer_seconds := 1.0
 var buffered_clicks: Array[Dictionary] = []
 
 @export var respawn_delay := 2.0
@@ -92,15 +92,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.keycode in [KEY_Q, KEY_R]:
 		queue_move("Q" if event.keycode == KEY_Q else "R_special")
 	elif event.is_action_pressed(&"melee_attack"):
-		queue_move("L")
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
-		queue_move("A" if not is_on_floor() or Input.is_action_pressed("jump") else "R")
+		queue_move("A" if not is_on_floor() or Input.is_action_just_pressed("jump") else "L")
 
 func queue_move(key: String) -> void:
-	if buffered_clicks.size() >= 2:
+	if buffered_clicks.size() >= 3:
 		return
-	if buffered_clicks.is_empty() and $Melee.impact_in > 0:
-		$Melee.chain.preview(key)
 	buffered_clicks.append({"key":key, "time":buffer_seconds})
 	_dispatch()
 
@@ -110,7 +106,6 @@ func _dispatch() -> void:
 	var key: String = buffered_clicks.pop_front().key
 	if key in ["Q","R_special"]:
 		if $Optics.begin(key.left(1)):
-			$Melee.chain.path = ""
+			$Melee.chain.timeout = 0
 		return
-	var next: String = buffered_clicks[0].key if buffered_clicks else ""
-	$Melee.try_attack(key, next)
+	$Melee.try_attack("L" if key == "A" and is_on_floor() and velocity.y <= 0 and not Input.is_action_just_pressed("jump") else key)

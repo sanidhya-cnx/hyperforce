@@ -5,7 +5,7 @@ func on_hit(target: HealthComponent, _damage: int) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if not camera:
 		return
-	var heavy: bool = $"../Cyclops".combo == 2
+	var heavy: bool = $"../Melee".chain.finishing
 	var amount := 0.085 if heavy else 0.035
 	shake_camera(amount)
 	var toward := (global_position - target.global_position).normalized()

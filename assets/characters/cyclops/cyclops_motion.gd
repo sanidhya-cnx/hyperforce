@@ -92,7 +92,7 @@ const STRIKES := [&"right", &"left", &"finish"]
 
 func play_attack(windup: float) -> void:
 	combo = chain.step
-	clips.play(STRIKES[combo], 0.045, CONTACT / windup)
+	clips.play(STRIKES[2 if chain.finishing else combo % 2], 0.045, CONTACT / windup)
 	clips.advance(0.0)
 
 func reset_motion() -> void:
@@ -174,7 +174,7 @@ func _pose() -> void:
 	model.position.x = 0.018 * shift
 	var swing := sin(phase * TAU) * motion
 	var side := 1.0 if chain.move in ["cross", "left_jab", "hook", "side", "knee"] else -1.0
-	var power := 1.0 if combo == 2 else 0.0
+	var power := 1.0 if chain.finishing else 0.0
 	var twist := side * (0.46 * coil - (0.48 + power * 0.24) * punch)
 	var contact := lerpf(0.225, 0.133, run)
 	var step_time := absf(wrapf(phase + 0.25, 0.0, 0.5) - 0.25)

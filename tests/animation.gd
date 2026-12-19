@@ -24,8 +24,12 @@ func run() -> void:
 		assert(rig.punch > 0.99)
 		var hand = rig.limbs[1 if rig.combo == 1 else 0].elbow
 		var glove = rig.model.to_local(hand.to_global(Vector3(0.28 * signf(hand.position.x), 0, 0)))
-		if rig.combo == 2: assert(glove.y > 2.2)
-		assert(glove.z > (0.60 if rig.combo == 2 else 0.65))
+		if melee.chain.move == "hook":
+			assert(rig.limbs[1].elbow.rotation.y < -1.0)
+		elif rig.combo == 2:
+			assert(rig.model.to_local(rig.limbs[0].ankle.global_position).z > 0.8)
+		else:
+			assert(glove.z > 0.65)
 		impacts.append(rig.combo)
 	)
 	for i in 3:

@@ -30,21 +30,21 @@ func test() -> void:
 	player.position = dummy.position + Vector3.LEFT * 1.1
 	player.rotation.y = PI / 2
 	click()
-	await frames(40)
+	await frames(65)
 	assert(health.hp == 100)
 	player.rotation.y = -PI / 2
-	# Rapid clicks fill two follow-up slots, additional clicks are discarded.
-	for i in 4:
+	# Rapid clicks fill three follow-up slots, additional clicks are discarded.
+	for i in 5:
 		click()
-		await frames(2)
+		await frames(1)
 	assert(health.hp == 100)
-	for expected in [80, 60, 40]:
+	for expected in [80, 60, 30]:
 		await frames(5)
 		assert(health.hp == expected and dummy.bar.value == expected)
 		assert(dummy.body.rotation.x != 0 and player.get_node("Cyclops").punch > 0)
 		await frames(14)
 	await frames(65)
-	assert(health.hp == 40 and dummy.body.rotation.x == 0)
+	assert(health.hp == 10 and dummy.body.rotation.x == 0)
 	click()
 	assert(player.get_node("Cyclops").combo == 0)
 	click()

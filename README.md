@@ -4,20 +4,15 @@ Open project.godot in Godot 4.8 and press F5. The arena uses the Compatibility r
 
 ## Controls
 
-Move with WASD, hold Shift to walk and press Space to jump. Left-click is light (L), right-click is heavy (H). Press once per strike. Two more inputs can be queued during a strike. Follow-ups start after 0.30 seconds, before the recovery clip ends.
+Move with WASD, hold Shift to walk and press Space to jump. Left-click once per strike. Three follow-ups can be buffered. Jump and left-click for an aerial kick. Ground combos cycle in this order, advancing on completion or after 0.95 seconds of inactivity.
 
-| Input | Sequence |
-| --- | --- |
-| L L L | Right jab, cross, uppercut |
-| L L H | Right jab, cross, roundhouse |
-| L H L | Right jab, side kick, hook |
-| H H L | Front kick, spinning kick, left jab |
-| L H H | Right jab, knee, heavy kick |
-| L L Q | Right jab, cross, optic burst |
-| H L Q | Front kick, uppercut, optic burst |
-| Jump + H | Aerial kick |
+1. Jab → cross → roundhouse
+2. Hook → knee → side kick
+3. Front kick → cross → uppercut
+4. Jab → hook → spinning kick
+5. Punch → front kick → cross → heavy kick
 
-For the knee, buffer the third heavy input **before the second impact**. The shared opening otherwise extends into a side kick. A late heavy still delivers the heavy finisher. Q is also available outside combos and needs to be off cooldown.
+Finishers deal 30 damage instead of 20 and push harder. Q and R can be buffered between strikes.
 
 - **Q** fires a 45-damage burst after 0.12 seconds. Cooldown is two seconds.
 - **Hold E** and steer with WASD. The beam follows facing, slows movement and deals 8 damage every 0.2 seconds to each opponent along its path. Release to recharge. After depletion, release before starting again.

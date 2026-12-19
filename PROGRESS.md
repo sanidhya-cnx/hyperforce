@@ -32,3 +32,7 @@ Added relaxed knees, wider stance, shoulder drift and weight transfer. Animation
 ## implement automatic combat fighting stance
 
 Nearby mobile opponents raise the guard. Tested wrist height, knee flexion, two-second grace and return to idle. Animation regression passed.
+
+## implement single-button punch and kick combos
+
+Cycled five sequences, added three buffered slots and 30-damage finishers. Tested all paths, wraparound, dummy HP, attack contacts, aerial left click and Q chaining.

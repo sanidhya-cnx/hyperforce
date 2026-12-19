@@ -17,17 +17,18 @@ func test() -> void:
 			assert(joint.transform.is_finite() and is_equal_approx(joint.basis.determinant(), 1.0))
 	)
 	p.get_node("Optics").fired.connect(func(key): moves.append(key))
-	var cases := {"LLQ":["jab","cross","Q"],"RLQ":["front","uppercut","Q"], "LLL":["jab","cross","uppercut"], "LLR":["jab","cross","roundhouse"],
-		"LRL":["jab","side","hook"], "LRR":["jab","knee","heavy"],
-		"RRL":["front","spin","left_jab"], "A":["aerial"]}
-	for route in cases:
-		p.get_node("Optics").quick_left = 0
+	for route in melee.chain.sequences + [melee.chain.sequences[0]]:
 		moves.clear()
-		melee.cancel()
 		for key in route:
-			p.queue_move(key)
-		for frame in 63:
+			p.queue_move("L")
+		for frame in route.size() * 20:
 			await physics_frame
-		assert(moves == cases[route])
+		assert(moves == route)
+	moves.clear()
+	for key in ["L","L","Q"]:
+		p.queue_move(key)
+	for frame in 60:
+		await physics_frame
+	assert(moves == ["hook","knee","Q"])
 	print("Branches PASS")
 	quit()

@@ -16,17 +16,18 @@ signal hit(target: HealthComponent, damage: int)
 @export var punch_push := 0.85
 @export var kick_push := 1.65
 @export var finisher_push := 4.8
+@export var finisher_bonus := 10
 var remaining := 0.0
 var impact_in := 0.0
 
 # Input and character-specific animation stay outside the combat component.
 @onready var chain = get_node_or_null("Combo")
 
-func try_attack(key := "L", next := "") -> bool:
+func try_attack(key := "L") -> bool:
 	if remaining > 0.0:
 		return false
 	if chain:
-		chain.select(key, next)
+		chain.select(key)
 	remaining = maxf(cooldown, windup)
 	impact_in = windup
 	attack_started.emit(windup)
@@ -46,10 +47,11 @@ func _strike() -> void:
 	if closest:
 		var kick: bool = chain and chain.move in ["front","side","roundhouse","heavy","spin","knee","aerial"]
 		var force := kick_push if kick else punch_push
-		if chain and chain.step == 2:
+		if chain and chain.finishing:
 			force = finisher_push
-		var dealt := mini(closest.hp, damage)
-		closest.take_damage(damage, "kick" if kick else "punch", -global_basis.z * force)
+		var amount := damage + (finisher_bonus if chain and chain.finishing else 0)
+		var dealt := mini(closest.hp, amount)
+		closest.take_damage(amount, "kick" if kick else "punch", -global_basis.z * force)
 		hit.emit(closest, dealt)
 
 # Only mobile opponents pull aim. The dummy remains a directional fallback.
@@ -88,6 +90,6 @@ func clear_path(target: HealthComponent) -> bool:
 
 func cancel() -> void:
 	if chain:
-		chain.path = ""
+		chain.timeout = 0
 	impact_in = 0.0
 	remaining = 0.0
